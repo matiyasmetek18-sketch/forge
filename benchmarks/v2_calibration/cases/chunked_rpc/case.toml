@@ -1,0 +1,5 @@
+task_id = "chunked_rpc"
+family = "integration-boundary"
+phase = "pilot"
+requires_network = false
+agent_prompt = "Repair rpcwire so that FrameDecoder buffers partial 4-byte length headers and multi-frame chunks accurately, and RpcClient matches responses to pending callers by correlation id even when responses arrive out of order."

@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 import hashlib
 import json
 from pathlib import Path
@@ -25,6 +25,10 @@ class TaskDefinition:
     agent_timeout_s: float
     grader_timeout_s: float
     reference_commit: str | None = None
+    family: str | None = None
+    regression_cmd: list[str] | None = None
+    regression_paths: list[str] = field(default_factory=list)
+    regression_timeout_s: float | None = None
 
 
 def load_task(path: str | Path, *, validate_reference: bool = False) -> TaskDefinition:
@@ -78,6 +82,33 @@ def load_task(path: str | Path, *, validate_reference: bool = False) -> TaskDefi
             raise InvalidConfigError("reference_commit must be a nonempty string")
         _validate_commit(repo_path, reference_commit, "reference_commit")
 
+    family = data.get("family")
+    if family is not None:
+        if not isinstance(family, str) or not family.strip():
+            raise InvalidConfigError("family must be a nonempty string")
+
+    regression_cmd = None
+    if "regression_cmd" in data:
+        if not isinstance(data["regression_cmd"], list):
+            raise InvalidConfigError("field regression_cmd has invalid type")
+        regression_cmd = _string_list(data["regression_cmd"], "regression_cmd")
+
+    regression_paths: list[str] = []
+    if "regression_paths" in data:
+        if not isinstance(data["regression_paths"], list):
+            raise InvalidConfigError("field regression_paths has invalid type")
+        regression_paths = _string_list(data["regression_paths"], "regression_paths")
+        _validate_relative_paths(regression_paths)
+
+    regression_timeout_s = None
+    if "regression_timeout_s" in data:
+        raw_reg_timeout = data["regression_timeout_s"]
+        if not isinstance(raw_reg_timeout, (int, float)) or isinstance(raw_reg_timeout, bool):
+            raise InvalidConfigError("field regression_timeout_s has invalid type")
+        regression_timeout_s = float(raw_reg_timeout)
+        if regression_timeout_s <= 0:
+            raise InvalidConfigError("regression_timeout_s must be greater than zero")
+
     return TaskDefinition(
         task_id=data["task_id"],
         version=data["version"],
@@ -89,6 +120,10 @@ def load_task(path: str | Path, *, validate_reference: bool = False) -> TaskDefi
         agent_timeout_s=agent_timeout_s,
         grader_timeout_s=grader_timeout_s,
         reference_commit=reference_commit,
+        family=family,
+        regression_cmd=regression_cmd,
+        regression_paths=regression_paths,
+        regression_timeout_s=regression_timeout_s,
     )
 
 
@@ -125,4 +160,17 @@ def task_hash(path: Path, task: TaskDefinition, base_tree: str, reference_tree: 
         + reference_tree.encode("ascii") + b"\0"
         + json.dumps(task.grader_cmd, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
     )
+    if (
+        task.regression_cmd is not None
+        or task.regression_paths
+        or task.regression_timeout_s is not None
+        or task.family is not None
+    ):
+        extra = {
+            "family": task.family,
+            "regression_cmd": task.regression_cmd,
+            "regression_paths": task.regression_paths,
+            "regression_timeout_s": task.regression_timeout_s,
+        }
+        payload += b"\0" + json.dumps(extra, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
     return hashlib.sha256(payload).hexdigest()

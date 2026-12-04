@@ -1,0 +1,5 @@
+task_id = "config_schema"
+family = "input-validation"
+phase = "pilot"
+requires_network = false
+agent_prompt = "Repair cfgpkg so that literal $$ escapes produce a single $ without re-expanding substituted environment values, cyclic references raise ValueError, and boolean values are not coerced as integers in int-typed schema fields."

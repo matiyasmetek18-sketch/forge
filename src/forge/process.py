@@ -23,6 +23,7 @@ def allowed_environment(home: Path, extra: dict[str, str] | None = None) -> dict
             env[key] = value
     home.mkdir(parents=True, exist_ok=True)
     env["HOME"] = str(home)
+    env["PYTHONNOUSERSITE"] = "1"
     if extra:
         env.update(extra)
     return env

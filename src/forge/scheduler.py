@@ -1,10 +1,13 @@
 from __future__ import annotations
 
+from concurrent.futures import FIRST_COMPLETED, Future, ThreadPoolExecutor, wait
 from pathlib import Path
 import json
 import random
 import sqlite3
+import threading
 
+from forge.adapters import detect_credential_failure, resolve_auth_source
 from forge.codex_adapter import auth_source
 from forge.db import _ensure_schema
 from forge.experiment import Manifest, load_manifest, register_experiment
@@ -14,12 +17,12 @@ from forge.task import InvalidConfigError, load_task
 
 
 class CredentialError(Exception):
-    """Codex authentication needs user attention."""
+    """Managed agent authentication needs user attention."""
 
 
 def preflight(manifest: Manifest) -> None:
     needed: list[str] = []
-    with sqlite3.connect(manifest.db_path) as conn:
+    with sqlite3.connect(manifest.db_path, timeout=30.0) as conn:
         _ensure_schema(conn)
         for path, fingerprint in zip(manifest.tasks, manifest.task_hashes):
             task = load_task(path)
@@ -55,7 +58,7 @@ def planned_runs(manifest: Manifest) -> list[tuple[str, str, int, int, int]]:
 def persist_plan(manifest: Manifest) -> None:
     expected = planned_runs(manifest)
     try:
-        with sqlite3.connect(manifest.db_path) as conn:
+        with sqlite3.connect(manifest.db_path, timeout=30.0) as conn:
             conn.execute("BEGIN IMMEDIATE")
             _ensure_schema(conn)
             existing = conn.execute(
@@ -75,7 +78,7 @@ def persist_plan(manifest: Manifest) -> None:
 
 
 def _rows(manifest: Manifest) -> list[sqlite3.Row]:
-    with sqlite3.connect(manifest.db_path) as conn:
+    with sqlite3.connect(manifest.db_path, timeout=30.0) as conn:
         conn.row_factory = sqlite3.Row
         rows = conn.execute(
             "SELECT * FROM experiment_runs WHERE experiment_id=? ORDER BY planned_position",
@@ -85,7 +88,7 @@ def _rows(manifest: Manifest) -> list[sqlite3.Row]:
 
 
 def _reconcile(manifest: Manifest) -> None:
-    with sqlite3.connect(manifest.db_path) as conn:
+    with sqlite3.connect(manifest.db_path, timeout=30.0) as conn:
         conn.execute("BEGIN IMMEDIATE")
         for row in _rows(manifest):
             attempts = conn.execute(
@@ -102,13 +105,13 @@ def _reconcile(manifest: Manifest) -> None:
 def _last_status(manifest: Manifest, row: sqlite3.Row) -> str | None:
     if row["run_id"] is None:
         return None
-    with sqlite3.connect(manifest.db_path) as conn:
+    with sqlite3.connect(manifest.db_path, timeout=30.0) as conn:
         result = conn.execute("SELECT status FROM runs WHERE run_id=?", (row["run_id"],)).fetchone()
     return result[0] if result else None
 
 
 def _spent(manifest: Manifest) -> tuple[int, int]:
-    with sqlite3.connect(manifest.db_path) as conn:
+    with sqlite3.connect(manifest.db_path, timeout=30.0) as conn:
         count, tokens = conn.execute(
             "SELECT COUNT(*), COALESCE(SUM(COALESCE(input_tokens, 0) + COALESCE(output_tokens, 0)), 0) FROM runs WHERE experiment_id=?",
             (manifest.experiment_id,),
@@ -117,7 +120,7 @@ def _spent(manifest: Manifest) -> tuple[int, int]:
 
 
 def _link(manifest: Manifest, row: sqlite3.Row, run_id: str) -> None:
-    with sqlite3.connect(manifest.db_path) as conn:
+    with sqlite3.connect(manifest.db_path, timeout=30.0) as conn:
         conn.execute("BEGIN IMMEDIATE")
         conn.execute(
             "UPDATE experiment_runs SET run_id=?, attempts=attempts+1 WHERE experiment_id=? AND task_id=? AND condition=? AND trial=?",
@@ -126,17 +129,13 @@ def _link(manifest: Manifest, row: sqlite3.Row, run_id: str) -> None:
 
 
 def _credential_failed(manifest: Manifest, run_id: str) -> bool:
-    if manifest.agent != "codex":
+    if manifest.agent == "cmd":
         return False
-    with sqlite3.connect(manifest.db_path) as conn:
+    with sqlite3.connect(manifest.db_path, timeout=30.0) as conn:
         record = conn.execute("SELECT status, stderr_path FROM runs WHERE run_id=?", (run_id,)).fetchone()
     if record is None or record[0] != "agent_error":
         return False
-    try:
-        stderr = Path(record[1]).read_bytes().lower()
-    except OSError:
-        return False
-    return any(marker in stderr for marker in (b"authentication failed", b"not logged in", b"refresh token"))
+    return detect_credential_failure(manifest.agent, Path(record[1]))
 
 
 def _require_unchanged_inputs(manifest: Manifest) -> None:
@@ -147,9 +146,54 @@ def _require_unchanged_inputs(manifest: Manifest) -> None:
         raise InvalidConfigError("experiment inputs changed after planning")
 
 
-def run_experiment(manifest: Manifest, *, limit: int | None = None, plan_only: bool = False) -> None:
+def _check_auth(manifest: Manifest) -> None:
+    if manifest.agent in {"codex", "claude", "gemini"}:
+        auth_path = (
+            auth_source(manifest.codex_auth)
+            if manifest.agent == "codex"
+            else resolve_auth_source(manifest.agent, manifest.agent_auth)
+        )
+        try:
+            auth = json.loads(auth_path.read_bytes())
+        except (OSError, ValueError, UnicodeDecodeError) as exc:
+            raise CredentialError(f"{manifest.agent} auth file is unavailable or invalid") from exc
+        if not isinstance(auth, dict) or not auth:
+            raise CredentialError(f"{manifest.agent} auth file is unavailable or invalid")
+
+
+def _build_request(manifest: Manifest, by_task: dict[str, Path], row: sqlite3.Row) -> RunOnceRequest:
+    skill_path, skill_id = manifest.skill_for(row["condition"])
+    return RunOnceRequest(
+        task_path=by_task[row["task_id"]],
+        condition=row["condition"],
+        trial=row["trial"],
+        seed=row["run_seed"],
+        experiment_id=manifest.experiment_id,
+        db_path=manifest.db_path,
+        agent_cmd=list(manifest.argv),
+        skill_path=skill_path,
+        skill_id=skill_id,
+        agent=manifest.agent if manifest.agent != "cmd" else None,
+        model=manifest.model,
+        reasoning_effort=manifest.reasoning_effort,
+        codex_bin=manifest.codex_bin,
+        codex_auth=manifest.codex_auth,
+        agent_bin=manifest.agent_bin,
+        agent_auth=manifest.agent_auth,
+    )
+
+
+def run_experiment(
+    manifest: Manifest,
+    *,
+    limit: int | None = None,
+    plan_only: bool = False,
+    workers: int = 1,
+) -> None:
     if limit is not None and limit < 1:
         raise InvalidConfigError("--limit must be greater than zero")
+    if workers < 1:
+        raise InvalidConfigError("--workers must be greater than zero")
     require_freeze(manifest)
     preflight(manifest)
     _require_unchanged_inputs(manifest)
@@ -163,6 +207,20 @@ def run_experiment(manifest: Manifest, *, limit: int | None = None, plan_only: b
         return
 
     by_task = {load_task(path).task_id: path for path in manifest.tasks}
+    if workers == 1:
+        _run_sequential(manifest, by_task, rows, limit=limit)
+    else:
+        _run_parallel(manifest, by_task, rows, limit=limit, workers=workers)
+    _print_summary(manifest)
+
+
+def _run_sequential(
+    manifest: Manifest,
+    by_task: dict[str, Path],
+    rows: list[sqlite3.Row],
+    *,
+    limit: int | None,
+) -> None:
     executed = 0
     stop_reason = None
     for original in rows:
@@ -182,40 +240,86 @@ def run_experiment(manifest: Manifest, *, limit: int | None = None, plan_only: b
                 stop_reason = "max_total_tokens reached"
                 break
             _require_unchanged_inputs(manifest)
-            if manifest.agent == "codex":
-                try:
-                    auth = json.loads(auth_source(manifest.codex_auth).read_bytes())
-                except (OSError, ValueError, UnicodeDecodeError) as exc:
-                    raise CredentialError("Codex auth file is unavailable or invalid") from exc
-                if not isinstance(auth, dict) or not auth:
-                    raise CredentialError("Codex auth file is unavailable or invalid")
-            result = run_once(RunOnceRequest(
-                task_path=by_task[row["task_id"]], condition=row["condition"],
-                trial=row["trial"], seed=row["run_seed"], experiment_id=manifest.experiment_id,
-                db_path=manifest.db_path, agent_cmd=list(manifest.argv),
-                skill_path=manifest.skill_path if row["condition"] == "skill" else None,
-                skill_id=manifest.skill_id if row["condition"] == "skill" else None,
-                agent="codex" if manifest.agent == "codex" else None,
-                model=manifest.model, reasoning_effort=manifest.reasoning_effort,
-                codex_bin=manifest.codex_bin, codex_auth=manifest.codex_auth,
-            ))
+            _check_auth(manifest)
+            result = run_once(_build_request(manifest, by_task, row))
             _link(manifest, row, result.run_id)
             executed += 1
             print(f"{row['planned_position'] + 1}/{len(rows)} {row['task_id']} {row['condition']} trial={row['trial']} {result.status}")
             if _credential_failed(manifest, result.run_id):
-                raise CredentialError("Codex authentication failed")
+                raise CredentialError(f"{manifest.agent} authentication failed")
             if result.status != "infra_error":
                 break
         if stop_reason:
             break
     if stop_reason:
         print(f"stopped: {stop_reason}; resume with run-experiment {manifest.path}")
-    _print_summary(manifest)
+
+
+def _run_parallel(
+    manifest: Manifest,
+    by_task: dict[str, Path],
+    rows: list[sqlite3.Row],
+    *,
+    limit: int | None,
+    workers: int,
+) -> None:
+    lock = threading.Lock()
+    dispatched = 0
+    stop_reason: str | None = None
+    queue: list[sqlite3.Row] = []
+    for row in rows:
+        prior = _last_status(manifest, row)
+        if prior is None or (prior == "infra_error" and row["attempts"] < 2):
+            queue.append(row)
+
+    in_flight: dict[Future, sqlite3.Row] = {}
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        while queue or in_flight:
+            while queue and len(in_flight) < workers:
+                if limit is not None and dispatched >= limit:
+                    stop_reason = "limit reached"
+                    queue.clear()
+                    break
+                count, tokens = _spent(manifest)
+                if count + len(in_flight) >= manifest.max_total_runs:
+                    stop_reason = "max_total_runs reached"
+                    queue.clear()
+                    break
+                if tokens >= manifest.max_total_tokens:
+                    stop_reason = "max_total_tokens reached"
+                    queue.clear()
+                    break
+                _require_unchanged_inputs(manifest)
+                _check_auth(manifest)
+                row = queue.pop(0)
+                fut = pool.submit(run_once, _build_request(manifest, by_task, row))
+                in_flight[fut] = row
+                dispatched += 1
+
+            if not in_flight:
+                break
+            done, _ = wait(in_flight, return_when=FIRST_COMPLETED)
+            for fut in done:
+                row = in_flight.pop(fut)
+                result = fut.result()
+                with lock:
+                    _link(manifest, row, result.run_id)
+                print(f"{row['planned_position'] + 1}/{len(rows)} {row['task_id']} {row['condition']} trial={row['trial']} {result.status}")
+                if _credential_failed(manifest, result.run_id):
+                    queue.clear()
+                    raise CredentialError(f"{manifest.agent} authentication failed")
+                if result.status == "infra_error":
+                    refreshed = next(item for item in _rows(manifest) if item["planned_position"] == row["planned_position"])
+                    if refreshed["attempts"] < 2:
+                        queue.insert(0, refreshed)
+
+    if stop_reason:
+        print(f"stopped: {stop_reason}; resume with run-experiment {manifest.path}")
 
 
 def _print_summary(manifest: Manifest) -> None:
     print("condition runs passed failed errors input_tokens output_tokens")
-    with sqlite3.connect(manifest.db_path) as conn:
+    with sqlite3.connect(manifest.db_path, timeout=30.0) as conn:
         for condition in manifest.conditions:
             row = conn.execute(
                 """

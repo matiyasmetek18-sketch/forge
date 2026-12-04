@@ -1,0 +1,5 @@
+task_id = "pool_lease"
+family = "error-edge"
+phase = "pilot"
+requires_network = false
+agent_prompt = "Repair connpool so that if health checking fails or raises during release, or if a leased connection is marked dirty, the connection is closed, the active count is decremented, and blocked waiters are woken up without leaking pool capacity."

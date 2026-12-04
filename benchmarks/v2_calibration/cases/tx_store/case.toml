@@ -1,0 +1,5 @@
+task_id = "tx_store"
+family = "state-mutation"
+phase = "pilot"
+requires_network = false
+agent_prompt = "Repair txstore so that savepoint and rollback_to restore both key-value entries and secondary tag indexes accurately, discard savepoints created after the target savepoint, and preserve full rollback and commit semantics."

@@ -10,6 +10,7 @@ import tempfile
 import tomllib
 
 from forge import __version__
+from forge.adapters import SUPPORTED_AGENTS, agent_version_check
 from forge.codex_adapter import codex_version
 from forge.db import insert_experiment
 from forge.process import allowed_environment
@@ -43,6 +44,20 @@ class Manifest:
     max_total_runs: int
     max_total_tokens: int
     agent_version: str | None
+    agent_bin: str | None = None
+    agent_auth: Path | None = None
+    condition_skills: tuple[tuple[str, Path, str], ...] = ()
+
+    def skill_for(self, condition: str) -> tuple[Path | None, str | None]:
+        if condition == "baseline":
+            return None, None
+        for cond, path, _ in self.condition_skills:
+            if cond == condition:
+                sid = self.skill_id if len(self.condition_skills) == 1 and self.skill_id is not None else cond
+                return path, sid
+        if condition == "skill" and self.skill_path is not None:
+            return self.skill_path, self.skill_id
+        return None, None
 
 
 def load_manifest(path: Path) -> Manifest:
@@ -54,9 +69,9 @@ def load_manifest(path: Path) -> Manifest:
     except (OSError, UnicodeDecodeError, tomllib.TOMLDecodeError) as exc:
         raise InvalidConfigError("cannot read valid UTF-8 manifest TOML") from exc
     allowed = {
-        "experiment_id", "phase", "db", "tasks", "conditions", "skill", "skill_id",
+        "experiment_id", "phase", "db", "tasks", "conditions", "skill", "skill_id", "skills",
         "trials_per_condition", "seed", "agent", "argv", "model", "reasoning_effort",
-        "codex_bin", "codex_auth", "max_total_runs", "max_total_tokens",
+        "codex_bin", "codex_auth", "agent_bin", "agent_auth", "max_total_runs", "max_total_tokens",
     }
     unknown = set(data) - allowed
     if unknown:
@@ -89,41 +104,83 @@ def load_manifest(path: Path) -> Manifest:
     db_path = _resolve(path, string("db"))
     tasks = tuple(_resolve(path, item) for item in strings("tasks"))
     conditions = strings("conditions")
-    if len(set(conditions)) != len(conditions) or not set(conditions) <= {"baseline", "skill"}:
-        raise InvalidConfigError("conditions must be distinct baseline and/or skill")
+    raw_skills = data.get("skills")
+    skill_name = string("skill", required=False)
+    skill_id = string("skill_id", required=False)
+    condition_skills: list[tuple[str, Path, str]] = []
+    if raw_skills is not None:
+        if skill_name is not None or skill_id is not None:
+            raise InvalidConfigError("skills table cannot be combined with scalar skill or skill_id")
+        if not isinstance(raw_skills, dict) or not raw_skills:
+            raise InvalidConfigError("skills must be a nonempty table mapping condition -> path")
+        if len(set(conditions)) != len(conditions):
+            raise InvalidConfigError("conditions must be distinct")
+        if "baseline" in raw_skills:
+            raise InvalidConfigError("baseline condition cannot have a skill entry")
+        non_baseline = [c for c in conditions if c != "baseline"]
+        if set(non_baseline) != set(raw_skills):
+            raise InvalidConfigError("skills keys must match non-baseline conditions")
+        for cond in non_baseline:
+            val = raw_skills[cond]
+            if not isinstance(val, str) or not val.strip():
+                raise InvalidConfigError(f"skills.{cond} must be a nonempty string")
+            spath = _resolve(path, val)
+            try:
+                sbytes = spath.read_bytes()
+                sbytes.decode("utf-8")
+            except (OSError, UnicodeDecodeError) as exc:
+                raise InvalidConfigError(f"cannot read UTF-8 skill file for {cond}") from exc
+            condition_skills.append((cond, spath, hashlib.sha256(sbytes).hexdigest()))
+        skill_path = None
+        skill_sha = hashlib.sha256(
+            json.dumps([[c, sha] for c, _, sha in sorted(condition_skills)], separators=(",", ":")).encode()
+        ).hexdigest()
+    else:
+        if len(set(conditions)) != len(conditions) or not set(conditions) <= {"baseline", "skill"}:
+            raise InvalidConfigError("conditions must be distinct baseline and/or skill")
+        skill_path = _resolve(path, skill_name) if skill_name else None
+        if ("skill" in conditions) != (skill_path is not None):
+            raise InvalidConfigError("skill path is required exactly when skill condition is present")
+        if skill_id is not None and skill_path is None:
+            raise InvalidConfigError("skill_id requires skill")
+        skill_sha = None
+        if skill_path is not None:
+            try:
+                skill_bytes = skill_path.read_bytes()
+                skill_bytes.decode("utf-8")
+            except (OSError, UnicodeDecodeError) as exc:
+                raise InvalidConfigError("cannot read UTF-8 skill file") from exc
+            skill_sha = hashlib.sha256(skill_bytes).hexdigest()
+            condition_skills.append(("skill", skill_path, skill_sha))
     trials = integer("trials_per_condition", positive=True)
     seed = integer("seed")
     max_runs = integer("max_total_runs", positive=True)
     max_tokens = integer("max_total_tokens", positive=True)
     agent = string("agent")
-    if agent not in {"cmd", "codex"}:
-        raise InvalidConfigError("agent must be cmd or codex")
-    skill_name = string("skill", required=False)
-    skill_path = _resolve(path, skill_name) if skill_name else None
-    skill_id = string("skill_id", required=False)
-    if ("skill" in conditions) != (skill_path is not None):
-        raise InvalidConfigError("skill path is required exactly when skill condition is present")
-    if skill_id is not None and skill_path is None:
-        raise InvalidConfigError("skill_id requires skill")
-    skill_sha = None
-    if skill_path is not None:
-        try:
-            skill_bytes = skill_path.read_bytes()
-            skill_bytes.decode("utf-8")
-        except (OSError, UnicodeDecodeError) as exc:
-            raise InvalidConfigError("cannot read UTF-8 skill file") from exc
-        skill_sha = hashlib.sha256(skill_bytes).hexdigest()
+    if agent not in SUPPORTED_AGENTS:
+        raise InvalidConfigError(f"agent must be one of: {', '.join(SUPPORTED_AGENTS)}")
 
     argv = strings("argv") if agent == "cmd" else ()
-    model = string("model") if agent == "codex" else None
-    effort = string("reasoning_effort") if agent == "codex" else None
+    model = string("model") if agent in {"codex", "claude", "gemini"} else None
+    effort = (
+        string("reasoning_effort", required=(agent == "codex"))
+        if agent in {"codex", "claude", "gemini"}
+        else None
+    )
     codex_bin = string("codex_bin", required=False) or "codex"
     auth_name = string("codex_auth", required=False)
     codex_auth = _resolve(path, auth_name) if auth_name else None
-    if agent == "cmd" and any(name in data for name in ("model", "reasoning_effort", "codex_bin", "codex_auth")):
-        raise InvalidConfigError("Codex options require agent=codex")
-    if agent == "codex" and "argv" in data:
+    agent_bin = string("agent_bin", required=False)
+    agent_auth_name = string("agent_auth", required=False)
+    agent_auth = _resolve(path, agent_auth_name) if agent_auth_name else None
+    if agent == "cmd" and any(
+        name in data for name in ("model", "reasoning_effort", "codex_bin", "codex_auth", "agent_bin", "agent_auth")
+    ):
+        raise InvalidConfigError("managed agent options require agent!=cmd")
+    if agent != "cmd" and "argv" in data:
         raise InvalidConfigError("argv requires agent=cmd")
+    if agent != "codex" and any(name in data for name in ("codex_bin", "codex_auth")):
+        raise InvalidConfigError("codex_bin and codex_auth require agent=codex")
 
     hashes: list[str] = []
     task_ids: set[str] = set()
@@ -136,15 +193,23 @@ def load_manifest(path: Path) -> Manifest:
     benchmark_hash = hashlib.sha256(json.dumps(sorted(hashes), separators=(",", ":")).encode()).hexdigest()
     agent_version = None
     if agent == "codex":
+        binary = agent_bin or codex_bin
         with tempfile.TemporaryDirectory(prefix="forge-version-home-") as home:
-            agent_version = codex_version(codex_bin, path.parent, allowed_environment(Path(home)), set())
+            agent_version = codex_version(binary, path.parent, allowed_environment(Path(home)), set())
         if agent_version is None:
             raise InvalidConfigError("cannot determine Codex version")
+    elif agent in {"claude", "gemini"}:
+        binary = agent_bin or agent
+        with tempfile.TemporaryDirectory(prefix="forge-version-home-") as home:
+            agent_version = agent_version_check(agent, binary, path.parent, allowed_environment(Path(home)), set())
+        if agent_version is None:
+            raise InvalidConfigError(f"cannot determine {agent} version")
     return Manifest(
         path, text, hashlib.sha256(raw).hexdigest(), experiment_id, phase, db_path,
         tasks, tuple(hashes), benchmark_hash, conditions, skill_path, skill_id,
         skill_sha, trials, seed, agent, argv, model, effort, codex_bin, codex_auth,
-        max_runs, max_tokens, agent_version,
+        max_runs, max_tokens, agent_version, agent_bin=agent_bin, agent_auth=agent_auth,
+        condition_skills=tuple(condition_skills),
     )
 
 

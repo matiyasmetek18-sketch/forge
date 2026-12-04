@@ -1,0 +1,9 @@
+experiment_id = "systematic-debugging-v2-calibration"
+phase = "pilot"
+conditions = ["baseline", "skill"]
+trials_per_condition = 3
+seed = 20261203
+agent = "codex"
+reasoning_effort = "medium"
+max_total_runs = 40
+max_total_tokens = 15000000

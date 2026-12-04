@@ -10,18 +10,36 @@ from forge.checkout import CheckoutError
 
 
 PYTEST_CONTROL_FILES = {"conftest.py", "pytest.ini", "tox.ini", "setup.cfg", "pyproject.toml"}
+PYTEST_SHADOW_NAMES = {"pytest", "_pytest", "pluggy"}
+_CACHE_DIRS = {"__pycache__", ".pytest_cache", ".mypy_cache", ".ruff_cache"}
 
 
-def uses_pytest(command: list[str]) -> bool:
+def _is_cache_file(rel: str) -> bool:
+    parts = Path(rel).parts
+    if any(part in _CACHE_DIRS for part in parts):
+        return True
+    return rel.endswith((".pyc", ".pyo"))
+
+
+def uses_pytest(command: list[str] | None) -> bool:
+    if not command:
+        return False
     return any(Path(arg).name in {"pytest", "py.test"} for arg in command)
 
 
-def uses_unittest(command: list[str]) -> bool:
+def uses_unittest(command: list[str] | None) -> bool:
+    if not command:
+        return False
     return any(Path(arg).name == "unittest" for arg in command)
 
 
 def restore_protected_paths(
-    checkout: Path, commit: str, grader_paths: list[str], pytest_style: bool, unittest_style: bool = False,
+    checkout: Path,
+    commit: str,
+    grader_paths: list[str],
+    pytest_style: bool,
+    unittest_style: bool = False,
+    regression_paths: list[str] | None = None,
 ) -> list[str]:
     base = _base_files(checkout, commit)
     actual = _actual_files(checkout)
@@ -32,7 +50,7 @@ def restore_protected_paths(
             if _python_grader_protected(path, pytest_style, unittest_style)
         }
 
-    explicit = list(dict.fromkeys(grader_paths))
+    explicit = list(dict.fromkeys([*grader_paths, *(regression_paths or ())]))
     automatic = {path for path in automatic if not any(_within(path, rel) for rel in explicit)}
     changed: list[str] = []
     for rel in explicit:
@@ -52,11 +70,42 @@ def restore_protected_paths(
     return changed
 
 
+def clean_untracked_bytecode_caches(checkout: Path, commit: str) -> None:
+    """Remove untracked Python bytecode caches so same-second same-size edits recompile."""
+    base = _base_files(checkout, commit)
+    for root, dirs, files in os.walk(checkout, followlinks=False):
+        if Path(root) == checkout and ".git" in dirs:
+            dirs.remove(".git")
+        for dname in list(dirs):
+            if dname in _CACHE_DIRS:
+                rel_dir = (Path(root) / dname).relative_to(checkout).as_posix()
+                if not any(_within(path, rel_dir) for path in base):
+                    shutil.rmtree(Path(root) / dname)
+                    dirs.remove(dname)
+        for fname in files:
+            if fname.endswith((".pyc", ".pyo")):
+                target = Path(root) / fname
+                rel = target.relative_to(checkout).as_posix()
+                if rel not in base:
+                    target.unlink()
+
+
 def _python_grader_protected(rel: str, pytest_style: bool, unittest_style: bool) -> bool:
+    parts = Path(rel).parts
     name = Path(rel).name
-    if name in {"sitecustomize.py", "usercustomize.py"}:
+    top = parts[0] if parts else ""
+    if name in {"sitecustomize.py", "usercustomize.py"} or top in {"sitecustomize", "usercustomize"}:
+        return True
+    if (pytest_style or unittest_style) and name.endswith(".pth"):
         return True
     if name.endswith(".py") and name[:-3] in sys.stdlib_module_names:
+        return True
+    if len(parts) > 1 and top in sys.stdlib_module_names:
+        return True
+    if pytest_style and (
+        (name.endswith(".py") and name[:-3] in PYTEST_SHADOW_NAMES)
+        or (len(parts) > 1 and top in PYTEST_SHADOW_NAMES)
+    ):
         return True
     if name.endswith(".py") and (name.startswith("test_") or name.endswith("_test.py")):
         return True
@@ -90,7 +139,10 @@ def _actual_files(checkout: Path) -> set[str]:
 
 def _changed(checkout: Path, rel: str, base: dict[str, tuple[str, str]], actual: set[str]) -> bool:
     expected = {path for path in base if _within(path, rel)}
-    present = {path for path in actual if _within(path, rel)}
+    present = {
+        path for path in actual
+        if _within(path, rel) and (path in expected or not _is_cache_file(path))
+    }
     if expected != present:
         return True
     for path in expected:

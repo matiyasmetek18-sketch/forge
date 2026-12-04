@@ -1,0 +1,5 @@
+task_id = "dep_scheduler"
+family = "algorithm-logic"
+phase = "pilot"
+requires_network = false
+agent_prompt = "Repair depsched so that transitive priority inheritance propagates the maximum downstream priority to upstream prerequisites, and wave scheduling packs ready tasks in descending effective-priority order (breaking ties lexicographically by task_id) within each wave's capacity."

@@ -20,9 +20,9 @@ def disposable_snapshot(repo_path: Path, base_commit: str) -> Iterator[tuple[Pat
     checkout.mkdir()
     env = _git_environment(root)
     try:
-        entries = _git(repo_path, ["ls-tree", "-r", "-z", base_commit], env)
-        _git(checkout, ["init", "-q", "--initial-branch=main"], env)
-        for entry in entries.split(b"\0"):
+        raw_entries = _git(repo_path, ["ls-tree", "-r", "-z", base_commit], env)
+        entries: list[tuple[str, str, str]] = []
+        for entry in raw_entries.split(b"\0"):
             if not entry:
                 continue
             info, name = entry.split(b"\t", 1)
@@ -30,15 +30,19 @@ def disposable_snapshot(repo_path: Path, base_commit: str) -> Iterator[tuple[Pat
             if kind != "blob" or mode not in {"100644", "100755", "120000"}:
                 raise CheckoutError(f"unsupported Git tree entry: {os.fsdecode(name)}")
             rel = os.fsdecode(name)
-            target = _safe_target(checkout, rel)
-            content = _git(repo_path, ["cat-file", "blob", oid], env)
-            if mode == "120000":
-                target.symlink_to(os.fsdecode(content))
-            else:
-                target.write_bytes(content)
-                target.chmod(0o755 if mode == "100755" else 0o644)
-            new_oid = _git(checkout, ["hash-object", "-w", "--stdin"], env, content).decode("ascii").strip()
-            _git(checkout, ["update-index", "--add", "--cacheinfo", mode, new_oid, rel], env)
+            entries.append((mode, oid, rel))
+
+        _git(checkout, ["init", "-q", "--initial-branch=main"], env)
+        if entries:
+            blobs = _batch_cat_blobs(repo_path, [oid for _, oid, _ in entries], env)
+            for (mode, _, rel), content in zip(entries, blobs):
+                target = _safe_target(checkout, rel)
+                if mode == "120000":
+                    target.symlink_to(os.fsdecode(content))
+                else:
+                    target.write_bytes(content)
+                    target.chmod(0o755 if mode == "100755" else 0o644)
+            _git(checkout, ["add", "-f", "-A"], env)
 
         tree = _git(checkout, ["write-tree"], env).decode("ascii").strip()
         base_tree = _git(repo_path, ["rev-parse", f"{base_commit}^{{tree}}"], env).decode("ascii").strip()
@@ -51,6 +55,28 @@ def disposable_snapshot(repo_path: Path, base_commit: str) -> Iterator[tuple[Pat
         raise CheckoutError(exc.stderr.decode(errors="replace").strip() or "Git snapshot setup failed") from exc
     finally:
         shutil.rmtree(root)
+
+
+def _batch_cat_blobs(repo_path: Path, oids: list[str], env: dict[str, str]) -> list[bytes]:
+    payload = ("\n".join(oids) + "\n").encode("ascii")
+    raw = _git(repo_path, ["cat-file", "--batch"], env, data=payload)
+    blobs: list[bytes] = []
+    pos = 0
+    for expected_oid in oids:
+        newline = raw.find(b"\n", pos)
+        if newline == -1:
+            raise CheckoutError(f"truncated git cat-file header for {expected_oid}")
+        header = raw[pos:newline].decode("ascii", errors="replace").split()
+        pos = newline + 1
+        if len(header) != 3 or header[1] != "blob":
+            raise CheckoutError(f"unexpected git cat-file object for {expected_oid}: {' '.join(header)}")
+        size = int(header[2])
+        end = pos + size
+        if end > len(raw):
+            raise CheckoutError(f"truncated git cat-file body for {expected_oid}")
+        blobs.append(raw[pos:end])
+        pos = end + 1  # skip trailing newline
+    return blobs
 
 
 def _safe_target(checkout: Path, rel: str) -> Path:

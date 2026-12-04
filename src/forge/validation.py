@@ -12,7 +12,7 @@ from forge.checkout import disposable_snapshot
 from forge.db import insert_validation
 from forge.integrity import _python_grader_protected, _within, uses_pytest, uses_unittest
 from forge.process import ProcessResult
-from forge.runner import _grade
+from forge.runner import _grade_detailed
 from forge.task import InvalidConfigError, TaskDefinition, load_task, task_hash
 
 
@@ -56,14 +56,20 @@ def validate_task(path: Path, db_path: Path, repeats: int = 3) -> tuple[bool, st
         values.update(task_hash=fingerprint, base_commit=base, reference_commit=reference,
                       base_tree_sha=base_tree, reference_tree_sha=reference_tree)
         changed = git_output(task.repo_path, "diff", "--no-ext-diff", "--no-renames", "--name-only", "-z", base, reference)
+        protected_roots = [*task.grader_paths, *task.regression_paths]
+        pytest_style = uses_pytest(task.grader_cmd) or uses_pytest(task.regression_cmd)
+        unittest_style = uses_unittest(task.grader_cmd) or uses_unittest(task.regression_cmd)
         protected = [
             name for name in (item.decode("utf-8", errors="surrogateescape") for item in changed.split(b"\0") if item)
-            if any(_within(name, path) for path in task.grader_paths)
-            or _python_grader_protected(name, uses_pytest(task.grader_cmd), uses_unittest(task.grader_cmd))
+            if any(_within(name, path) for path in protected_roots)
+            or _python_grader_protected(name, pytest_style, unittest_style)
         ]
         details["protected_changes"] = protected
         values["protected_diff_empty"] = int(not protected)
         diff = git_output(task.repo_path, "diff", "--no-ext-diff", "--no-renames", "--no-textconv", "--binary", base, reference)
+        if task.regression_cmd is not None:
+            details["regression_base"] = []
+            details["regression_reference"] = []
         for label, commit in (("base", base), ("reference", reference)):
             for index in range(repeats):
                 with disposable_snapshot(task.repo_path, commit) as (checkout, snapshot_commit, _):
@@ -72,14 +78,41 @@ def validate_task(path: Path, db_path: Path, repeats: int = 3) -> tuple[bool, st
                         if label == "base" and index == 0:
                             values["reference_hidden"] = int(_reference_hidden(checkout, reference.encode(), diff))
                         dummy = ProcessResult(0, False, logs / "unused.out", logs / "unused.err")
-                        _, _, status = _grade(checkout, snapshot_commit, task, logs, dummy)
+                        _, _, regression_result, _, _, status = _grade_detailed(checkout, snapshot_commit, task, logs, dummy)
                         details[label].append(status)
+                        if task.regression_cmd is not None:
+                            reg_status = (
+                                "grader_error"
+                                if regression_result is None or regression_result.timed_out or regression_result.exit_code not in (0, 1)
+                                else ("passed" if regression_result.exit_code == 0 else "failed")
+                            )
+                            details[f"regression_{label}"].append(reg_status)
         values["base_fails"] = int(all(status == "failed" for status in details["base"]))
         values["reference_passes"] = int(all(status == "passed" for status in details["reference"]))
-        values["deterministic"] = int(len(set(details["base"])) == 1 and len(set(details["reference"])) == 1)
-        values["overall_ok"] = int(all(values[name] for name in (
-            "base_fails", "reference_passes", "protected_diff_empty", "deterministic", "reference_hidden",
-        )))
+        regression_ok = True
+        if task.regression_cmd is not None:
+            regression_ok = (
+                all(status == "passed" for status in details["regression_base"])
+                and all(status == "passed" for status in details["regression_reference"])
+            )
+            details["regression_ok"] = regression_ok
+        values["deterministic"] = int(
+            len(set(details["base"])) == 1
+            and len(set(details["reference"])) == 1
+            and (
+                task.regression_cmd is None
+                or (
+                    len(set(details["regression_base"])) == 1
+                    and len(set(details["regression_reference"])) == 1
+                )
+            )
+        )
+        values["overall_ok"] = int(
+            regression_ok
+            and all(values[name] for name in (
+                "base_fails", "reference_passes", "protected_diff_empty", "deterministic", "reference_hidden",
+            ))
+        )
         message = "ok" if values["overall_ok"] else "failed"
     except InvalidConfigError as exc:
         details["error"] = str(exc)

@@ -101,11 +101,52 @@ forge run-experiment experiment.toml
 ```
 
 For Codex, set `agent = "codex"`, an explicit `model`, and
-`reasoning_effort`. Forge passes the prompt on stdin to `codex exec --json
---sandbox workspace-write`, uses a private temporary `CODEX_HOME` containing
-only a copied `auth.json`, and records tokens, command/file-change counts,
-latency, model, effort, and CLI version. Run logs may contain secrets if an
+`reasoning_effort`. Forge also supports `agent = "claude"` and `agent = "gemini"`
+with isolated credential directories, stream-JSON telemetry parsing, and exact
+secret redaction; custom `agent = "cmd"` runners receive `FORGE_AGENT_PROMPT`,
+measure wall-clock latency, and may emit JSON telemetry to
+`$HOME/.forge-telemetry.json`. Run logs may contain secrets if an
 agent reads credentials; never commit or share them.
+
+## V2 Capabilities
+
+Building on the frozen V1 baseline, Forge V2 adds:
+
+- **Dual-phase regression grading**: Tasks may define `regression_cmd` and
+  `regression_paths` (validated to pass on both `base_commit` and
+  `reference_commit`). Patches that fix the target failure while breaking
+  pre-existing tests are recorded as `regressed`.
+- **Partial credit and patch quality**: Grader subtest counts (`subtests_passed`,
+  `subtests_total`) and post-restoration diff metrics (`files_modified`,
+  `lines_added`, `lines_deleted`, `patch_sha256`, `tamper_detected`) are
+  recorded per run.
+- **V2 statistical and diagnostic engine**: `forge analyze --v2` (or
+  `rule_version = "v2"`) adds exact/Monte-Carlo sign-flip permutation p-values,
+  partial-credit effect CIs, wall-time and patch-churn CIs, ceiling/floor
+  saturation diagnostics, per-family breakdowns, regression and tamper
+  guardrails, and `--json-out` export while preserving V1 frozen-analysis
+  compatibility.
+- **Hardened grader integrity**: Automatic protection covers package-directory
+  shadowing (`unittest/`, `pytest/`, `sitecustomize/`), `.pth` hooks, and
+  `regression_paths`, without false-positive tamper flags from `__pycache__`.
+- **Operational audit tooling**: `forge status`, `forge inspect`, `forge verify`,
+  and `forge sanitize-db` inspect progress, audit snapshot/freeze integrity, and
+  produce publication-safe derivative SQLite databases.
+- **Multi-arm experiments & parallel execution**: Manifests may define a `[skills]`
+  table for multi-arm randomized designs (`conditions = ["baseline", "v1", "v2"]`),
+  execute concurrently with `forge run-experiment --workers N`, and compare arms
+  or cross-experiment runs via `forge compare`.
+- **Trajectory mining, power simulation, & interactive UI**: `forge trajectories`
+  extracts behavioral tool-order metrics and automated failure categories;
+  `forge power` simulates task-clustered bootstrap power and token budgets;
+  `forge report-html` renders an offline multi-view HTML dashboard (sidebar
+  navigation, SVG forest plots, searchable run drawer, and provenance audit);
+  `forge ui` launches a local live Forge Navigator web server (`127.0.0.1`);
+  `forge lint-tasks` and `forge new-task` guard against prompt leakage and
+  scaffold multi-module cases.
+- **Multi-module calibration suite**: [`benchmarks/v2_calibration`](benchmarks/v2_calibration/README.md)
+  provides five multi-module Python package debugging tasks with separated
+  target and regression suites across all five bug families.
 
 ## Freeze And Analyze
 

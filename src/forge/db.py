@@ -5,7 +5,7 @@ from pathlib import Path
 import sqlite3
 
 
-SCHEMA_VERSION = 8
+SCHEMA_VERSION = 10
 
 
 @dataclass(frozen=True)
@@ -46,6 +46,16 @@ class RunRecord:
     wall_seconds: float | None = None
     telemetry_status: str | None = None
     secret_exposure: int | None = None
+    task_family: str | None = None
+    regression_status: str | None = None
+    regression_exit_code: int | None = None
+    subtests_passed: int | None = None
+    subtests_total: int | None = None
+    files_modified: int | None = None
+    lines_added: int | None = None
+    lines_deleted: int | None = None
+    patch_sha256: str | None = None
+    tamper_detected: int | None = None
 
 
 RUN_COLUMNS = tuple(RunRecord.__dataclass_fields__)
@@ -68,17 +78,52 @@ NEW_COLUMNS = {
     "wall_seconds": "REAL",
     "telemetry_status": "TEXT",
     "secret_exposure": "INTEGER",
+    "task_family": "TEXT",
+    "regression_status": "TEXT",
+    "regression_exit_code": "INTEGER",
+    "subtests_passed": "INTEGER",
+    "subtests_total": "INTEGER",
+    "files_modified": "INTEGER",
+    "lines_added": "INTEGER",
+    "lines_deleted": "INTEGER",
+    "patch_sha256": "TEXT",
+    "tamper_detected": "INTEGER",
 }
 
 
 def insert_run(db_path: Path, record: RunRecord) -> None:
     try:
-        with sqlite3.connect(db_path) as conn:
+        with sqlite3.connect(db_path, timeout=30.0) as conn:
             conn.execute("BEGIN IMMEDIATE")
             _ensure_schema(conn)
             conn.execute(
                 f"INSERT INTO runs ({', '.join(RUN_COLUMNS)}) VALUES ({', '.join('?' for _ in RUN_COLUMNS)})",
                 tuple(getattr(record, column) for column in RUN_COLUMNS),
+            )
+    except sqlite3.Error as exc:
+        raise RuntimeError(f"DB failure: {exc}") from exc
+
+
+TRAJECTORY_COLUMNS = (
+    "run_id",
+    "experiment_id",
+    "turns_count",
+    "commands_before_first_edit",
+    "verify_after_last_edit",
+    "tool_calls_json",
+    "failure_category",
+    "parsed_ok",
+)
+
+
+def insert_trajectory(db_path: Path, values: dict[str, object]) -> None:
+    try:
+        with sqlite3.connect(db_path, timeout=30.0) as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            _ensure_schema(conn)
+            conn.execute(
+                f"INSERT OR REPLACE INTO run_trajectories ({', '.join(TRAJECTORY_COLUMNS)}) VALUES ({', '.join('?' for _ in TRAJECTORY_COLUMNS)})",
+                tuple(values.get(column) for column in TRAJECTORY_COLUMNS),
             )
     except sqlite3.Error as exc:
         raise RuntimeError(f"DB failure: {exc}") from exc
@@ -95,7 +140,7 @@ VALIDATION_COLUMNS = (
 
 def insert_validation(db_path: Path, values: dict[str, object]) -> None:
     try:
-        with sqlite3.connect(db_path) as conn:
+        with sqlite3.connect(db_path, timeout=30.0) as conn:
             conn.execute("BEGIN IMMEDIATE")
             _ensure_schema(conn)
             conn.execute(
@@ -115,7 +160,7 @@ EXPERIMENT_COLUMNS = (
 
 def insert_experiment(db_path: Path, values: dict[str, object]) -> None:
     try:
-        with sqlite3.connect(db_path) as conn:
+        with sqlite3.connect(db_path, timeout=30.0) as conn:
             conn.execute("BEGIN IMMEDIATE")
             _ensure_schema(conn)
             existing = conn.execute("SELECT manifest_sha256, benchmark_hash, skill_sha256 FROM experiments WHERE experiment_id = ?", (values["experiment_id"],)).fetchone()
@@ -143,7 +188,7 @@ ANALYSIS_COLUMNS = (
 
 def insert_analysis(db_path: Path, values: dict[str, object]) -> None:
     try:
-        with sqlite3.connect(db_path) as conn:
+        with sqlite3.connect(db_path, timeout=30.0) as conn:
             conn.execute("BEGIN IMMEDIATE")
             _ensure_schema(conn)
             conn.execute(
@@ -156,7 +201,7 @@ def insert_analysis(db_path: Path, values: dict[str, object]) -> None:
 
 def _ensure_schema(conn: sqlite3.Connection) -> None:
     version = conn.execute("PRAGMA user_version").fetchone()[0]
-    if version not in (0, 1, 2, 3, 4, 5, 6, 7, SCHEMA_VERSION):
+    if version not in (0, 1, 2, 3, 4, 5, 6, 7, 8, 9, SCHEMA_VERSION):
         raise RuntimeError(f"unsupported schema version: {version}")
     conn.execute(
         """
@@ -196,7 +241,17 @@ def _ensure_schema(conn: sqlite3.Connection) -> None:
             file_change_count INTEGER,
             wall_seconds REAL,
             telemetry_status TEXT,
-            secret_exposure INTEGER
+            secret_exposure INTEGER,
+            task_family TEXT,
+            regression_status TEXT,
+            regression_exit_code INTEGER,
+            subtests_passed INTEGER,
+            subtests_total INTEGER,
+            files_modified INTEGER,
+            lines_added INTEGER,
+            lines_deleted INTEGER,
+            patch_sha256 TEXT,
+            tamper_detected INTEGER
         )
         """
     )
@@ -276,12 +331,13 @@ def _ensure_schema(conn: sqlite3.Connection) -> None:
             skill_sha256 TEXT,
             timestamp TEXT NOT NULL,
             rule_sha256 TEXT,
-            analysis_code_sha256 TEXT
+            analysis_code_sha256 TEXT,
+            runtime_code_sha256 TEXT
         )
         """
     )
     freeze_columns = {row[1] for row in conn.execute("PRAGMA table_info(freezes)")}
-    for column in ("rule_sha256", "analysis_code_sha256"):
+    for column in ("rule_sha256", "analysis_code_sha256", "runtime_code_sha256"):
         if column not in freeze_columns:
             conn.execute(f"ALTER TABLE freezes ADD COLUMN {column} TEXT")
     conn.execute(
@@ -308,3 +364,17 @@ def _ensure_schema(conn: sqlite3.Connection) -> None:
         """
     )
     conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS one_final_analysis ON analyses(experiment_id) WHERE phase='final'")
+    conn.execute(
+        """
+        CREATE TABLE IF NOT EXISTS run_trajectories (
+            run_id TEXT PRIMARY KEY,
+            experiment_id TEXT NOT NULL,
+            turns_count INTEGER,
+            commands_before_first_edit INTEGER,
+            verify_after_last_edit INTEGER,
+            tool_calls_json TEXT NOT NULL,
+            failure_category TEXT,
+            parsed_ok INTEGER NOT NULL
+        )
+        """
+    )
