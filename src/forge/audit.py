@@ -272,9 +272,19 @@ def sanitize_database(src_path: Path, out_path: Path, *, overwrite: bool = False
                 "UPDATE experiments SET manifest_text=?, os='redacted' WHERE experiment_id=?",
                 (scrubbed, row["experiment_id"]),
             )
-        conn.execute(
-            "UPDATE runs SET stdout_path='<REDACTED_PATH>', stderr_path='<REDACTED_PATH>', final_prompt=NULL"
-        )
+        for row in conn.execute("SELECT run_id, agent_cmd FROM runs").fetchall():
+            try:
+                cmd_items = json.loads(row["agent_cmd"])
+            except (TypeError, ValueError):
+                cmd_items = None
+            if isinstance(cmd_items, list):
+                scrubbed_cmd = json.dumps([_ABS_PATH_RE.sub("<REDACTED_PATH>", str(item)) for item in cmd_items])
+            else:
+                scrubbed_cmd = _ABS_PATH_RE.sub("<REDACTED_PATH>", str(row["agent_cmd"] or "[]"))
+            conn.execute(
+                "UPDATE runs SET stdout_path='<REDACTED_PATH>', stderr_path='<REDACTED_PATH>', final_prompt=NULL, agent_cmd=? WHERE run_id=?",
+                (scrubbed_cmd, row["run_id"]),
+            )
         conn.commit()
     with sqlite3.connect(out_path) as conn:
         conn.execute("VACUUM")

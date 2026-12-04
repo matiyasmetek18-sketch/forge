@@ -132,7 +132,12 @@ and recorded databases such as `benchmarks/final/generated/final.sqlite`.
 - `tests/test_ui.py`: 3 tests verifying `forge --help` workflow navigation,
   6-view offline `report-html` rendering on v8 read-only DBs, and
   `web_ui.dispatch_ui_request` live routes (`/`, `/api/experiments`,
-  `/api/experiment`, `/api/compare`, `/api/power`, 404/400).
+  `/api/experiment`, `/api/compare`, `/api/power`, `/api/run-logs`, 404/400).
+- `tests/test_adversarial.py`: 20 adversarial regression tests covering
+  agent `chmod 0555`/`0000` snapshot cleanup and restoration, `nan`/`inf`/bool
+  timeout rejection, parallel `max_total_runs` accounting, `agent_cmd` path
+  sanitization, `/api/run-logs` path restriction, `/api/power` bounds, and
+  `<script>` HTML5 breakout escaping.
 
 ## Modified Files
 

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from collections import defaultdict
 import json
+import math
 from pathlib import Path
 import random
 import sqlite3
@@ -63,6 +64,8 @@ def simulate_power(
     """Estimate statistical power to clear `min_effect_pp` via task-clustered bootstrap."""
     if tasks < 1 or trials < 1:
         raise InvalidConfigError("tasks and trials must be positive")
+    if not (math.isfinite(effect_pp) and math.isfinite(min_effect_pp) and math.isfinite(baseline_rate) and math.isfinite(task_spread)):
+        raise InvalidConfigError("numeric power parameters must be finite")
     if not 0.0 <= baseline_rate <= 1.0:
         raise InvalidConfigError("baseline_rate must be between 0.0 and 1.0")
     if simulations < 1 or bootstrap_samples < 1:

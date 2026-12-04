@@ -3,6 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 import hashlib
 import json
+import math
 from pathlib import Path
 import subprocess
 import tomllib
@@ -67,12 +68,14 @@ def load_task(path: str | Path, *, validate_reference: bool = False) -> TaskDefi
     if not (repo_path / ".git").exists():
         raise InvalidConfigError(f"repo_path is not a git repository: {repo_path}")
 
+    if isinstance(data["agent_timeout_s"], bool) or isinstance(data["grader_timeout_s"], bool):
+        raise InvalidConfigError("timeouts must be numbers, not booleans")
     agent_timeout_s = float(data["agent_timeout_s"])
     grader_timeout_s = float(data["grader_timeout_s"])
-    if agent_timeout_s <= 0:
-        raise InvalidConfigError("agent_timeout_s must be greater than zero")
-    if grader_timeout_s <= 0:
-        raise InvalidConfigError("grader_timeout_s must be greater than zero")
+    if not math.isfinite(agent_timeout_s) or agent_timeout_s <= 0:
+        raise InvalidConfigError("agent_timeout_s must be finite and greater than zero")
+    if not math.isfinite(grader_timeout_s) or grader_timeout_s <= 0:
+        raise InvalidConfigError("grader_timeout_s must be finite and greater than zero")
 
     base_commit = data["base_commit"]
     _validate_commit(repo_path, base_commit, "base_commit")
@@ -106,8 +109,8 @@ def load_task(path: str | Path, *, validate_reference: bool = False) -> TaskDefi
         if not isinstance(raw_reg_timeout, (int, float)) or isinstance(raw_reg_timeout, bool):
             raise InvalidConfigError("field regression_timeout_s has invalid type")
         regression_timeout_s = float(raw_reg_timeout)
-        if regression_timeout_s <= 0:
-            raise InvalidConfigError("regression_timeout_s must be greater than zero")
+        if not math.isfinite(regression_timeout_s) or regression_timeout_s <= 0:
+            raise InvalidConfigError("regression_timeout_s must be finite and greater than zero")
 
     return TaskDefinition(
         task_id=data["task_id"],

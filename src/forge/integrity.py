@@ -80,14 +80,16 @@ def clean_untracked_bytecode_caches(checkout: Path, commit: str) -> None:
             if dname in _CACHE_DIRS:
                 rel_dir = (Path(root) / dname).relative_to(checkout).as_posix()
                 if not any(_within(path, rel_dir) for path in base):
-                    shutil.rmtree(Path(root) / dname)
+                    cache_dir = Path(root) / dname
+                    _unlock_tree(cache_dir)
+                    shutil.rmtree(cache_dir)
                     dirs.remove(dname)
         for fname in files:
             if fname.endswith((".pyc", ".pyo")):
                 target = Path(root) / fname
                 rel = target.relative_to(checkout).as_posix()
                 if rel not in base:
-                    target.unlink()
+                    _remove(target)
 
 
 def _python_grader_protected(rel: str, pytest_style: bool, unittest_style: bool) -> bool:
@@ -150,20 +152,59 @@ def _changed(checkout: Path, rel: str, base: dict[str, tuple[str, str]], actual:
         if _unsafe_parent(checkout, path):
             return True
         target = checkout / path
-        if target.is_symlink() != (mode == "120000"):
+        try:
+            if target.is_symlink() != (mode == "120000"):
+                return True
+            if not target.is_symlink() and bool(target.stat().st_mode & 0o111) != (mode == "100755"):
+                return True
+            content = os.fsencode(os.readlink(target)) if target.is_symlink() else target.read_bytes()
+        except OSError:
             return True
-        if not target.is_symlink() and bool(target.stat().st_mode & 0o111) != (mode == "100755"):
-            return True
-        content = os.fsencode(os.readlink(target)) if target.is_symlink() else target.read_bytes()
         if content != _git(checkout, ["cat-file", "blob", oid]):
             return True
     return False
 
 
+def _unlock_tree(path: Path) -> None:
+    if path.is_symlink() or not path.exists():
+        return
+    try:
+        os.chmod(path, 0o700 if path.is_dir() else 0o600)
+    except OSError:
+        pass
+    if path.is_dir():
+        for root, dirs, files in os.walk(path, followlinks=False):
+            for name in dirs:
+                p = Path(root) / name
+                if not p.is_symlink():
+                    try:
+                        os.chmod(p, 0o700)
+                    except OSError:
+                        pass
+            for name in files:
+                p = Path(root) / name
+                if not p.is_symlink():
+                    try:
+                        os.chmod(p, 0o600)
+                    except OSError:
+                        pass
+
+
 def _remove(path: Path) -> None:
+    if path.parent.exists() and not path.parent.is_symlink():
+        try:
+            os.chmod(path.parent, 0o700)
+        except OSError:
+            pass
     if path.is_symlink() or path.is_file():
+        if not path.is_symlink():
+            try:
+                os.chmod(path, 0o600)
+            except OSError:
+                pass
         path.unlink()
     elif path.is_dir():
+        _unlock_tree(path)
         shutil.rmtree(path)
 
 
@@ -172,8 +213,17 @@ def _ensure_parents(checkout: Path, rel: str) -> None:
     for part in Path(rel).parts[:-1]:
         parent /= part
         if parent.is_symlink() or parent.is_file():
+            if not parent.is_symlink():
+                try:
+                    os.chmod(parent, 0o600)
+                except OSError:
+                    pass
             parent.unlink()
         parent.mkdir(exist_ok=True)
+        try:
+            os.chmod(parent, 0o700)
+        except OSError:
+            pass
 
 
 def _unsafe_parent(checkout: Path, rel: str) -> bool:

@@ -264,6 +264,7 @@ def _run_parallel(
     workers: int,
 ) -> None:
     lock = threading.Lock()
+    initial_count, _ = _spent(manifest)
     dispatched = 0
     stop_reason: str | None = None
     queue: list[sqlite3.Row] = []
@@ -280,8 +281,8 @@ def _run_parallel(
                     stop_reason = "limit reached"
                     queue.clear()
                     break
-                count, tokens = _spent(manifest)
-                if count + len(in_flight) >= manifest.max_total_runs:
+                _, tokens = _spent(manifest)
+                if initial_count + dispatched >= manifest.max_total_runs:
                     stop_reason = "max_total_runs reached"
                     queue.clear()
                     break

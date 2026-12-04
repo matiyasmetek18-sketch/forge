@@ -277,7 +277,12 @@ def build_dashboard_payload(
 def render_ui_shell(payload: dict[str, object]) -> str:
     """Render the self-contained interactive Forge UI shell."""
     exp_id = str(payload["experiment"]["experiment_id"])
-    safe_json = json.dumps(payload, separators=(",", ":"), allow_nan=False).replace("</", "<\\/")
+    safe_json = (
+        json.dumps(payload, separators=(",", ":"), allow_nan=False)
+        .replace("<", "\\u003c")
+        .replace(">", "\\u003e")
+        .replace("&", "\\u0026")
+    )
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>

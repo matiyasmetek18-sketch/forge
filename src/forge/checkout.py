@@ -54,7 +54,23 @@ def disposable_snapshot(repo_path: Path, base_commit: str) -> Iterator[tuple[Pat
     except subprocess.CalledProcessError as exc:
         raise CheckoutError(exc.stderr.decode(errors="replace").strip() or "Git snapshot setup failed") from exc
     finally:
-        shutil.rmtree(root)
+        _force_rmtree(root)
+
+
+def _force_rmtree(root: Path) -> None:
+    def on_error(func, path: str, _exc_info) -> None:
+        target = Path(path)
+        try:
+            if target.parent.exists():
+                os.chmod(target.parent, 0o700)
+            if not target.is_symlink():
+                os.chmod(target, 0o700 if target.is_dir() else 0o600)
+        except OSError:
+            pass
+        func(path)
+
+    if root.exists():
+        shutil.rmtree(root, onexc=on_error)
 
 
 def _batch_cat_blobs(repo_path: Path, oids: list[str], env: dict[str, str]) -> list[bytes]:

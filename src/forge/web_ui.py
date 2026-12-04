@@ -4,6 +4,7 @@ from functools import partial
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
+import math
 from pathlib import Path
 import sqlite3
 from urllib.parse import parse_qs, urlparse
@@ -18,6 +19,10 @@ from forge.task import InvalidConfigError
 _MAX_LOG_BYTES = 8192
 
 
+def _is_safe_run_log_dir(path: Path) -> bool:
+    return path.parent.name.startswith("forge-run-") and "-logs-" in path.parent.name
+
+
 def _read_run_logs(db_path: Path, run_id: str) -> dict[str, object]:
     if not run_id:
         raise InvalidConfigError("missing run id")
@@ -30,15 +35,15 @@ def _read_run_logs(db_path: Path, run_id: str) -> dict[str, object]:
     stdout_path = Path(row["stdout_path"]) if row["stdout_path"] else None
     stderr_path = Path(row["stderr_path"]) if row["stderr_path"] else None
     candidates: list[tuple[str, Path | None]] = [
-        ("agent.stdout", stdout_path),
-        ("agent.stderr", stderr_path),
+        ("agent.stdout", stdout_path if stdout_path and stdout_path.name == "agent.stdout" and _is_safe_run_log_dir(stdout_path) else None),
+        ("agent.stderr", stderr_path if stderr_path and stderr_path.name == "agent.stderr" and _is_safe_run_log_dir(stderr_path) else None),
     ]
-    if stdout_path is not None:
+    if stdout_path is not None and stdout_path.name == "agent.stdout" and _is_safe_run_log_dir(stdout_path):
         log_dir = stdout_path.parent
         for name in ("grader.stdout", "grader.stderr", "regression.stdout", "regression.stderr"):
             candidates.append((name, log_dir / name))
     for label, path in candidates:
-        if path is None or not path.is_file():
+        if path is None or path.is_symlink() or not path.is_file():
             logs[label] = None
             continue
         try:
@@ -134,6 +139,10 @@ def dispatch_ui_request(
             trials = int((query.get("trials") or ["5"])[0])
             effect_pp = float((query.get("effect_pp") or ["15"])[0])
             min_effect_pp = float((query.get("min_effect_pp") or ["3"])[0])
+            if tasks > 500 or trials > 100:
+                raise InvalidConfigError("tasks must be <= 500 and trials <= 100 in UI mode")
+            if not math.isfinite(effect_pp) or not math.isfinite(min_effect_pp):
+                raise InvalidConfigError("effect_pp and min_effect_pp must be finite")
             result = simulate_power(
                 tasks=tasks,
                 trials=trials,
