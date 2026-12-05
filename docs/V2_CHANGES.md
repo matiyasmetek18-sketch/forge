@@ -55,12 +55,26 @@ and recorded databases such as `benchmarks/final/generated/final.sqlite`.
    `Compare & Power`, `Provenance & Audit`, plus light/dark theme toggle),
    added `forge power`, `forge lint-tasks`, `forge new-task`, and grouped
    `forge --help` workflow guidance.
-10. **Operational audit & sanitization CLI**: Added `forge status`,
-    `forge inspect`, `forge verify`, and `forge sanitize-db`.
-11. **Multi-module calibration benchmark**: Added
-    `benchmarks/v2_calibration/`, containing five 3-module Python package
-    debugging tasks across all five bug families with separated target and
-    regression suites.
+10. **Operational audit, preflight, export, & skill linting**: Added
+    `forge doctor` (`src/forge/doctor.py`), `forge export`
+    (`src/forge/exporter.py` supporting tidy CSV and JSONL export with
+    `--sanitize` path redaction and read-only v8–v10 DB compatibility),
+    `forge lint-skill` (`src/forge/scaffolding.py` encoding, token-budget, and
+    task-leakage linter), `forge status`, `forge inspect`, `forge verify`, and
+    `forge sanitize-db`.
+11. **Multi-language grading protections & wall budgets**: Extended automatic
+    protected-path restoration and subtest parsing (`src/forge/integrity.py`,
+    `src/forge/metrics.py`, `src/forge/runner.py`, `src/forge/validation.py`)
+    to `go test`, `cargo test`, `node --test`, `jest`, and `vitest`; added
+    cumulative `max_wall_seconds` budget enforcement (`src/forge/experiment.py`,
+    `src/forge/scheduler.py`); added Wilcoxon signed-rank p-values,
+    `win_tie_loss`, `median_output_tokens`, and `cache_hit_rate_pct` to
+    `analysis_v2.py` and `html_report.py`; and added PEP 561 `src/forge/py.typed`.
+12. **Multi-module calibration & zero-key quickstart**: Added
+    `benchmarks/v2_calibration/` (five 3-module Python package debugging tasks
+    across all five bug families with separated target and regression suites)
+    and `examples/quickstart/` (a runnable end-to-end 2-arm demo requiring no
+    external API keys).
 
 ## New Files
 

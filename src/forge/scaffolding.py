@@ -164,3 +164,131 @@ def scaffold_task(target_dir: Path, *, task_id: str, family: str, phase: str = "
         encoding="utf-8",
     )
     return target_dir
+
+
+def _extract_body_and_frontmatter(text: str) -> tuple[str | None, str, str | None]:
+    """Return (frontmatter_or_none, body, error_or_none)."""
+    if not text.startswith("---"):
+        return None, text, None
+    lines = text.splitlines()
+    if lines[0].strip() != "---":
+        return None, text, None
+    for idx in range(1, len(lines)):
+        if lines[idx].strip() == "---":
+            fm = "\n".join(lines[1:idx])
+            body = "\n".join(lines[idx + 1 :])
+            return fm, body, None
+    return None, "", "unclosed YAML frontmatter block (missing closing '---')"
+
+
+def _word_ngrams(text: str, n: int = 6) -> set[tuple[str, ...]]:
+    words = re.findall(r"[a-z0-9_]+", text.lower())
+    if len(words) < n:
+        return set()
+    return {tuple(words[i : i + n]) for i in range(len(words) - n + 1)}
+
+
+def lint_skill(
+    skill_path: Path,
+    task_paths: list[Path] | None = None,
+    *,
+    max_tokens_warn: int = 1200,
+) -> tuple[bool, list[str], list[str]]:
+    """Validate a skill markdown file for encoding, size budget, and task leakage."""
+    errors: list[str] = []
+    warnings: list[str] = []
+
+    if not skill_path.exists():
+        return False, [f"skill file does not exist: {skill_path}"], warnings
+    if not skill_path.is_file():
+        return False, [f"skill path is not a file: {skill_path}"], warnings
+
+    try:
+        text = skill_path.read_text(encoding="utf-8")
+    except UnicodeDecodeError as exc:
+        return False, [f"skill file is not valid UTF-8: {exc}"], warnings
+
+    fm, body, fm_err = _extract_body_and_frontmatter(text)
+    if fm_err:
+        errors.append(fm_err)
+    elif fm is not None:
+        if "name:" not in fm:
+            warnings.append("frontmatter is missing 'name:' field")
+        if "description:" not in fm:
+            warnings.append("frontmatter is missing 'description:' field")
+
+    if not body.strip():
+        errors.append("skill body is empty")
+
+    approx_tokens = max(1, len(text) // 4) if text.strip() else 0
+    if approx_tokens > max_tokens_warn * 4:
+        errors.append(f"skill size ~{approx_tokens} tokens exceeds hard limit ({max_tokens_warn * 4})")
+    elif approx_tokens > max_tokens_warn:
+        warnings.append(f"skill size ~{approx_tokens} tokens exceeds recommended {max_tokens_warn} tokens")
+
+    if task_paths:
+        skill_tokens = set(re.findall(r"[A-Za-z_][A-Za-z0-9_]{2,}", text))
+        skill_ngrams = _word_ngrams(text, 6)
+        for tp in task_paths:
+            task = load_task(tp, validate_reference=True)
+            if re.search(rf"(?<![A-Za-z0-9_]){re.escape(task.task_id)}(?![A-Za-z0-9_])", text):
+                warnings.append(f"skill mentions task_id '{task.task_id}' (possible benchmark contamination)")
+            if task.base_commit[:8] in text or (task.reference_commit and task.reference_commit[:8] in text):
+                warnings.append(f"skill mentions commit hash from task '{task.task_id}'")
+            prompt_ngrams = _word_ngrams(task.agent_prompt, 6)
+            if prompt_ngrams & skill_ngrams:
+                warnings.append(f"skill shares exact 6-word phrase with agent_prompt in '{task.task_id}'")
+            if not task.reference_commit:
+                continue
+            try:
+                diff_out = _git(task.repo_path, "diff", "--name-only", task.base_commit, task.reference_commit).decode(
+                    "utf-8", errors="replace"
+                )
+                base_files = set(
+                    _git(task.repo_path, "ls-tree", "-r", "--name-only", task.base_commit)
+                    .decode("utf-8", errors="replace")
+                    .splitlines()
+                )
+                for rel in diff_out.splitlines():
+                    if not rel.endswith(".py"):
+                        continue
+                    base_src = ""
+                    if rel in base_files:
+                        base_src = _git(task.repo_path, "show", f"{task.base_commit}:{rel}").decode(
+                            "utf-8", errors="replace"
+                        )
+                    ref_src = _git(task.repo_path, "show", f"{task.reference_commit}:{rel}").decode(
+                        "utf-8", errors="replace"
+                    )
+                    new_private = _defined_private_symbols(ref_src) - _defined_private_symbols(base_src)
+                    leaked = sorted(new_private & skill_tokens)
+                    if leaked:
+                        warnings.append(
+                            f"skill mentions reference-only private symbol(s) in {task.task_id}/{rel}: {', '.join(leaked)}"
+                        )
+            except InvalidConfigError:
+                pass
+
+    return not errors, errors, warnings
+
+
+def lint_skills(
+    skill_paths: list[Path],
+    task_paths: list[Path] | None = None,
+    *,
+    max_tokens_warn: int = 1200,
+) -> tuple[bool, str]:
+    all_ok = True
+    lines: list[str] = []
+    for path in skill_paths:
+        ok, errors, warnings = lint_skill(path, task_paths=task_paths, max_tokens_warn=max_tokens_warn)
+        all_ok = all_ok and ok
+        status = "OK" if ok else "FAIL"
+        approx_tokens = max(1, len(path.read_text(encoding="utf-8")) // 4) if path.is_file() else 0
+        lines.append(f"[{status}] {path} (~{approx_tokens} tok)")
+        for err in errors:
+            lines.append(f"  ERROR: {err}")
+        for warn in warnings:
+            lines.append(f"  WARN: {warn}")
+    return all_ok, "\n".join(lines) + "\n"
+

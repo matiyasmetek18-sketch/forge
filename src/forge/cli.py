@@ -10,12 +10,14 @@ from forge.analysis import AnalysisMismatchError, analyze_experiment, render_rep
 from forge.analysis_v2 import analyze_experiment_v2, render_report_v2
 from forge.audit import experiment_status, inspect_runs, sanitize_database, verify_experiment
 from forge.compare import compare_arms, render_comparison
+from forge.doctor import run_doctor
 from forge.experiment import load_manifest
+from forge.exporter import export_runs
 from forge.freeze import _rule_version, record_freeze
 from forge.html_report import render_html_dashboard
 from forge.power import render_power_report, simulate_power
 from forge.runner import RunOnceRequest, run_once
-from forge.scaffolding import lint_tasks, scaffold_task
+from forge.scaffolding import lint_skills, lint_tasks, scaffold_task
 from forge.scheduler import CredentialError, run_experiment
 from forge.task import InvalidConfigError
 from forge.trajectory import render_trajectory_report, summarize_trajectories
@@ -24,8 +26,10 @@ from forge.web_ui import serve_ui
 
 
 WORKFLOW_GUIDE = """Typical evaluation workflow:
-  1. Author & check:   forge new-task <dir> --task-id <id> --family <family>
+  1. Author & check:   forge doctor [--manifest <manifest.toml>] [--db <db.sqlite>]
+                       forge new-task <dir> --task-id <id> --family <family>
                        forge lint-tasks <tasks...>
+                       forge lint-skill <skill.md> [--tasks <tasks...>]
                        forge validate-task <task.toml> --db <db.sqlite>
   2. Plan & freeze:    forge run-experiment <manifest.toml> --plan-only
                        forge freeze <manifest.toml> --db <db.sqlite> --rule <rule.toml>
@@ -35,6 +39,7 @@ WORKFLOW_GUIDE = """Typical evaluation workflow:
                        forge trajectories --db <db.sqlite> --experiment-id <id>
                        forge verify --db <db.sqlite> --experiment-id <id> [--rule <rule.toml>]
   5. Analyze & browse: forge analyze --db <db.sqlite> --experiment-id <id> [--v2] [--rule <rule.toml>]
+                       forge export --db <db.sqlite> --experiment-id <id> --format csv --out runs.csv
                        forge report-html --db <db.sqlite> --experiment-id <id> --out report.html
                        forge ui --db <db.sqlite>
 """
@@ -175,6 +180,22 @@ def main(argv: list[str] | None = None) -> int:
     scaffold_parser.add_argument("--task-id", required=True)
     scaffold_parser.add_argument("--family", required=True)
     scaffold_parser.add_argument("--phase", default="pilot")
+
+    doctor_parser = subparsers.add_parser("doctor", help="Check Python, Git, SQLite, auth, and optional manifest/DB readiness")
+    doctor_parser.add_argument("--manifest")
+    doctor_parser.add_argument("--db")
+
+    export_parser = subparsers.add_parser("export", help="Export tidy run-level dataset as CSV or JSONL")
+    export_parser.add_argument("--db", required=True)
+    export_parser.add_argument("--experiment-id", required=True)
+    export_parser.add_argument("--format", choices=["csv", "jsonl"], default="csv")
+    export_parser.add_argument("--out", required=True)
+    export_parser.add_argument("--sanitize", action="store_true")
+
+    lint_skill_parser = subparsers.add_parser("lint-skill", help="Check skill files for encoding, token budget, and task leakage")
+    lint_skill_parser.add_argument("skills", nargs="+")
+    lint_skill_parser.add_argument("--tasks", nargs="+")
+    lint_skill_parser.add_argument("--max-tokens-warn", type=int, default=1200)
 
     args = parser.parse_args(argv)
     if args.command == "analyze":
@@ -344,6 +365,43 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         except InvalidConfigError as exc:
             print(f"new_task_error: {exc}")
+            return 2
+    if args.command == "doctor":
+        try:
+            ok, output = run_doctor(
+                manifest_path=Path(args.manifest) if args.manifest is not None else None,
+                db_path=Path(args.db) if args.db is not None else None,
+            )
+            print(output, end="")
+            return 0 if ok else 1
+        except InvalidConfigError as exc:
+            print(f"doctor_error: {exc}")
+            return 2
+    if args.command == "export":
+        try:
+            summary = export_runs(
+                Path(args.db),
+                args.experiment_id,
+                args.format,
+                Path(args.out),
+                sanitize=args.sanitize,
+            )
+            print(json.dumps(summary, sort_keys=True))
+            return 0
+        except InvalidConfigError as exc:
+            print(f"export_error: {exc}")
+            return 2
+    if args.command == "lint-skill":
+        try:
+            ok, output = lint_skills(
+                [Path(p) for p in args.skills],
+                task_paths=[Path(p) for p in args.tasks] if args.tasks else None,
+                max_tokens_warn=args.max_tokens_warn,
+            )
+            print(output, end="")
+            return 0 if ok else 1
+        except InvalidConfigError as exc:
+            print(f"lint_skill_error: {exc}")
             return 2
     if args.command == "validate-task":
         ok, message = validate_task(Path(args.task), Path(args.db), args.repeats)

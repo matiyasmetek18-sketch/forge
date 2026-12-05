@@ -110,13 +110,13 @@ def _last_status(manifest: Manifest, row: sqlite3.Row) -> str | None:
     return result[0] if result else None
 
 
-def _spent(manifest: Manifest) -> tuple[int, int]:
+def _spent(manifest: Manifest) -> tuple[int, int, float]:
     with sqlite3.connect(manifest.db_path, timeout=30.0) as conn:
-        count, tokens = conn.execute(
-            "SELECT COUNT(*), COALESCE(SUM(COALESCE(input_tokens, 0) + COALESCE(output_tokens, 0)), 0) FROM runs WHERE experiment_id=?",
+        count, tokens, wall = conn.execute(
+            "SELECT COUNT(*), COALESCE(SUM(COALESCE(input_tokens, 0) + COALESCE(output_tokens, 0)), 0), COALESCE(SUM(COALESCE(wall_seconds, 0.0)), 0.0) FROM runs WHERE experiment_id=?",
             (manifest.experiment_id,),
         ).fetchone()
-    return count, tokens
+    return count, tokens, float(wall or 0.0)
 
 
 def _link(manifest: Manifest, row: sqlite3.Row, run_id: str) -> None:
@@ -232,12 +232,15 @@ def _run_sequential(
             if limit is not None and executed >= limit:
                 stop_reason = "limit reached"
                 break
-            count, tokens = _spent(manifest)
+            count, tokens, wall_spent = _spent(manifest)
             if count >= manifest.max_total_runs:
                 stop_reason = "max_total_runs reached"
                 break
             if tokens >= manifest.max_total_tokens:
                 stop_reason = "max_total_tokens reached"
+                break
+            if manifest.max_wall_seconds is not None and wall_spent >= manifest.max_wall_seconds:
+                stop_reason = "max_wall_seconds reached"
                 break
             _require_unchanged_inputs(manifest)
             _check_auth(manifest)
@@ -264,7 +267,7 @@ def _run_parallel(
     workers: int,
 ) -> None:
     lock = threading.Lock()
-    initial_count, _ = _spent(manifest)
+    initial_count, _, _ = _spent(manifest)
     dispatched = 0
     stop_reason: str | None = None
     queue: list[sqlite3.Row] = []
@@ -281,13 +284,17 @@ def _run_parallel(
                     stop_reason = "limit reached"
                     queue.clear()
                     break
-                _, tokens = _spent(manifest)
+                _, tokens, wall_spent = _spent(manifest)
                 if initial_count + dispatched >= manifest.max_total_runs:
                     stop_reason = "max_total_runs reached"
                     queue.clear()
                     break
                 if tokens >= manifest.max_total_tokens:
                     stop_reason = "max_total_tokens reached"
+                    queue.clear()
+                    break
+                if manifest.max_wall_seconds is not None and wall_spent >= manifest.max_wall_seconds:
+                    stop_reason = "max_wall_seconds reached"
                     queue.clear()
                     break
                 _require_unchanged_inputs(manifest)

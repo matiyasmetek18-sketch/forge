@@ -129,24 +129,37 @@ Building on the frozen V1 baseline, Forge V2 adds:
 - **Hardened grader integrity**: Automatic protection covers package-directory
   shadowing (`unittest/`, `pytest/`, `sitecustomize/`), `.pth` hooks, and
   `regression_paths`, without false-positive tamper flags from `__pycache__`.
-- **Operational audit tooling**: `forge status`, `forge inspect`, `forge verify`,
-  and `forge sanitize-db` inspect progress, audit snapshot/freeze integrity, and
-  produce publication-safe derivative SQLite databases.
-- **Multi-arm experiments & parallel execution**: Manifests may define a `[skills]`
-  table for multi-arm randomized designs (`conditions = ["baseline", "v1", "v2"]`),
-  execute concurrently with `forge run-experiment --workers N`, and compare arms
-  or cross-experiment runs via `forge compare`.
-- **Trajectory mining, power simulation, & interactive UI**: `forge trajectories`
-  extracts behavioral tool-order metrics and automated failure categories;
-  `forge power` simulates task-clustered bootstrap power and token budgets;
-  `forge report-html` renders an offline multi-view HTML dashboard (sidebar
-  navigation, SVG forest plots, searchable run drawer, and provenance audit);
-  `forge ui` launches a local live Forge Navigator web server (`127.0.0.1`);
-  `forge lint-tasks` and `forge new-task` guard against prompt leakage and
-  scaffold multi-module cases.
-- **Multi-module calibration suite**: [`benchmarks/v2_calibration`](benchmarks/v2_calibration/README.md)
-  provides five multi-module Python package debugging tasks with separated
-  target and regression suites across all five bug families.
+- **Operational audit, preflight, & export CLI**: `forge doctor` checks Python,
+  Git, SQLite, temp storage, auth permissions, and manifest/freeze readiness;
+  `forge status`, `forge inspect`, `forge verify`, `forge export` (CSV/JSONL),
+  and `forge sanitize-db` inspect progress, audit snapshot/freeze integrity,
+  export tidy run tables, and produce publication-safe derivative SQLite
+  databases.
+- **Multi-arm experiments, parallel workers, & wall budgets**: Manifests may
+  define a `[skills]` table for multi-arm randomized designs
+  (`conditions = ["baseline", "v1", "v2"]`), cap cumulative wall time with
+  `max_wall_seconds`, execute concurrently with
+  `forge run-experiment --workers N`, and compare arms or cross-experiment runs
+  via `forge compare`.
+- **Multi-language grading protections**: Automatic tamper protection and
+  subtest parsing extend beyond Python (`unittest`, `pytest`) to `go test`,
+  `cargo test`, `node --test`, `jest`, and `vitest`, while `src/forge/py.typed`
+  marks Forge as PEP 561 typed.
+- **Trajectory mining, power simulation, linting, & interactive UI**:
+  `forge trajectories` extracts behavioral tool-order metrics and automated
+  failure categories; `forge power` simulates task-clustered bootstrap power
+  and token budgets; `forge analyze --v2` adds Wilcoxon signed-rank p-values,
+  paired win/tie/loss counts, median output tokens, and prompt cache hit
+  rates; `forge report-html` renders an offline multi-view HTML dashboard
+  (sidebar navigation, SVG forest plots, searchable run drawer, and provenance
+  audit); `forge ui` launches a local live Forge Navigator web server
+  (`127.0.0.1`); `forge lint-tasks`, `forge lint-skill`, and `forge new-task`
+  guard against prompt leakage/bloat and scaffold multi-module cases.
+- **Zero-key quickstart & calibration suite**: [`examples/quickstart`](examples/quickstart/README.md)
+  runs an offline end-to-end 2-arm evaluation in seconds with no API keys, and
+  [`benchmarks/v2_calibration`](benchmarks/v2_calibration/README.md) provides
+  five multi-module Python package debugging tasks with separated target and
+  regression suites across all five bug families.
 
 ## Freeze And Analyze
 

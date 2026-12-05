@@ -6,7 +6,7 @@ from pathlib import Path
 import re
 import subprocess
 
-from forge.integrity import uses_pytest, uses_unittest
+from forge.integrity import uses_cargo_test, uses_go_test, uses_node_test, uses_pytest, uses_unittest
 
 
 _CACHE_PARTS = {"__pycache__", ".pytest_cache", ".mypy_cache", ".ruff_cache"}
@@ -14,6 +14,10 @@ _UNITTEST_RAN_RE = re.compile(r"^Ran\s+(\d+)\s+tests?\s+in\s+", re.MULTILINE)
 _UNITTEST_STATUS_RE = re.compile(r"^(OK|FAILED)(?:\s*\(([^)]*)\))?\s*$", re.MULTILINE)
 _PYTEST_SUMMARY_RE = re.compile(r"^=+\s*(.+?)\s+in\s+\d+(?:\.\d+)?s\s*=*$", re.MULTILINE)
 _COUNT_TOKEN_RE = re.compile(r"(\d+)\s+(passed|failed|errors?|xfailed|xpassed)\b")
+_GO_TEST_LINE_RE = re.compile(r"^---\s+(PASS|FAIL|SKIP):\s+\S+", re.MULTILINE)
+_CARGO_TEST_RE = re.compile(r"test result:\s+\w+\.\s+(\d+)\s+passed;\s+(\d+)\s+failed;")
+_NODE_TAP_RE = re.compile(r"^(?:ℹ|#)\s+(pass|fail)\s+(\d+)$", re.MULTILINE)
+_JEST_TESTS_RE = re.compile(r"^Tests:\s+(.+)$", re.MULTILINE)
 
 
 def parse_subtest_counts(
@@ -38,7 +42,29 @@ def parse_subtest_counts(
         if parsed is not None:
             return parsed
 
-    return _parse_unittest(text) or _parse_pytest(text) or (None, None)
+    if uses_go_test(grader_cmd):
+        parsed = _parse_go_test(text)
+        if parsed is not None:
+            return parsed
+
+    if uses_cargo_test(grader_cmd):
+        parsed = _parse_cargo_test(text)
+        if parsed is not None:
+            return parsed
+
+    if uses_node_test(grader_cmd):
+        parsed = _parse_node_test(text)
+        if parsed is not None:
+            return parsed
+
+    return (
+        _parse_unittest(text)
+        or _parse_pytest(text)
+        or _parse_cargo_test(text)
+        or _parse_go_test(text)
+        or _parse_node_test(text)
+        or (None, None)
+    )
 
 
 def _read_text(path: Path) -> str:
@@ -102,6 +128,45 @@ def _parse_pytest(text: str) -> tuple[int, int] | None:
     if total == 0:
         return None
     return passed, total
+
+
+def _parse_go_test(text: str) -> tuple[int, int] | None:
+    statuses = _GO_TEST_LINE_RE.findall(text)
+    if not statuses:
+        return None
+    passed = sum(1 for st in statuses if st == "PASS")
+    failed = sum(1 for st in statuses if st == "FAIL")
+    total = passed + failed
+    return (passed, total) if total > 0 else None
+
+
+def _parse_cargo_test(text: str) -> tuple[int, int] | None:
+    matches = _CARGO_TEST_RE.findall(text)
+    if not matches:
+        return None
+    passed = sum(int(p) for p, _ in matches)
+    failed = sum(int(f) for _, f in matches)
+    total = passed + failed
+    return (passed, total) if total > 0 else None
+
+
+def _parse_node_test(text: str) -> tuple[int, int] | None:
+    tap = dict(_NODE_TAP_RE.findall(text))
+    if "pass" in tap or "fail" in tap:
+        passed = int(tap.get("pass", 0))
+        failed = int(tap.get("fail", 0))
+        total = passed + failed
+        return (passed, total) if total > 0 else None
+    jest_matches = _JEST_TESTS_RE.findall(text)
+    if jest_matches:
+        line = jest_matches[-1]
+        passed_m = re.search(r"(\d+)\s+passed", line)
+        failed_m = re.search(r"(\d+)\s+failed", line)
+        passed = int(passed_m.group(1)) if passed_m else 0
+        failed = int(failed_m.group(1)) if failed_m else 0
+        total = passed + failed
+        return (passed, total) if total > 0 else None
+    return None
 
 
 def collect_patch_metrics(checkout: Path, snapshot_commit: str) -> dict[str, int | str | None]:

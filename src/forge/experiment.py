@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 import hashlib
 import json
+import math
 import platform
 from pathlib import Path
 import tempfile
@@ -47,6 +48,7 @@ class Manifest:
     agent_bin: str | None = None
     agent_auth: Path | None = None
     condition_skills: tuple[tuple[str, Path, str], ...] = ()
+    max_wall_seconds: float | None = None
 
     def skill_for(self, condition: str) -> tuple[Path | None, str | None]:
         if condition == "baseline":
@@ -72,6 +74,7 @@ def load_manifest(path: Path) -> Manifest:
         "experiment_id", "phase", "db", "tasks", "conditions", "skill", "skill_id", "skills",
         "trials_per_condition", "seed", "agent", "argv", "model", "reasoning_effort",
         "codex_bin", "codex_auth", "agent_bin", "agent_auth", "max_total_runs", "max_total_tokens",
+        "max_wall_seconds",
     }
     unknown = set(data) - allowed
     if unknown:
@@ -156,6 +159,12 @@ def load_manifest(path: Path) -> Manifest:
     seed = integer("seed")
     max_runs = integer("max_total_runs", positive=True)
     max_tokens = integer("max_total_tokens", positive=True)
+    raw_wall = data.get("max_wall_seconds")
+    max_wall_seconds: float | None = None
+    if raw_wall is not None:
+        if isinstance(raw_wall, bool) or not isinstance(raw_wall, (int, float)) or not math.isfinite(float(raw_wall)) or float(raw_wall) <= 0:
+            raise InvalidConfigError("max_wall_seconds must be a finite positive number")
+        max_wall_seconds = float(raw_wall)
     agent = string("agent")
     if agent not in SUPPORTED_AGENTS:
         raise InvalidConfigError(f"agent must be one of: {', '.join(SUPPORTED_AGENTS)}")
@@ -210,6 +219,7 @@ def load_manifest(path: Path) -> Manifest:
         skill_sha, trials, seed, agent, argv, model, effort, codex_bin, codex_auth,
         max_runs, max_tokens, agent_version, agent_bin=agent_bin, agent_auth=agent_auth,
         condition_skills=tuple(condition_skills),
+        max_wall_seconds=max_wall_seconds,
     )
 
 

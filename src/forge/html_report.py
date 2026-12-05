@@ -729,23 +729,32 @@ def render_ui_shell(payload: dict[str, object]) -> str:
       <div style="font-size:0.82rem;color:var(--soft);">${{esc(rep.regression_rate_limitation)}}</div>
     `;
     const perm = rep.permutation_test;
+    const wil = rep.wilcoxon_test;
+    const wtl = rep.win_tie_loss;
     const tel = rep.telemetry;
     const sat = rep.saturation;
+    const wilStr = (wil && wil.two_sided_p !== null && wil.two_sided_p !== undefined)
+      ? ` &bull; wilcoxon p=${{fmt(wil.two_sided_p)}}`
+      : "";
+    const wtlStr = wtl ? ` &bull; W/T/L ${{wtl.skill_wins}}/${{wtl.ties}}/${{wtl.baseline_wins}}` : "";
+    const cacheStr = (tel && tel.baseline && tel.skill && (tel.baseline.cache_hit_rate_pct !== null || tel.skill.cache_hit_rate_pct !== null))
+      ? ` &bull; Cache ${{fmt(tel.baseline.cache_hit_rate_pct, "%")}}/${{fmt(tel.skill.cache_hit_rate_pct, "%")}}`
+      : "";
     kpi.innerHTML = `
       <div class="card">
         <div class="card-label">Mean Task Effect</div>
         <div class="card-value">${{fmt(rep.estimate_pp, " pp")}}</div>
-        <div class="card-sub">95% CI ${{fmt(rep.ci_lo_pp)}} to ${{fmt(rep.ci_hi_pp)}} pp<br/>perm p=${{fmt(perm.two_sided_p)}} (${{esc(perm.method)}})</div>
+        <div class="card-sub">95% CI ${{fmt(rep.ci_lo_pp)}} to ${{fmt(rep.ci_hi_pp)}} pp<br/>perm p=${{fmt(perm.two_sided_p)}} (${{esc(perm.method)}})${{wilStr}}</div>
       </div>
       <div class="card">
         <div class="card-label">Subtest Partial Credit</div>
         <div class="card-value">${{fmt(rep.subtest_estimate_pp, " pp")}}</div>
-        <div class="card-sub">95% CI ${{fmt(rep.subtest_ci_lo_pp)}} to ${{fmt(rep.subtest_ci_hi_pp)}} pp</div>
+        <div class="card-sub">95% CI ${{fmt(rep.subtest_ci_lo_pp)}} to ${{fmt(rep.subtest_ci_hi_pp)}} pp${{wtlStr}}</div>
       </div>
       <div class="card">
         <div class="card-label">Token &amp; Latency Change</div>
         <div class="card-value">${{fmt(tel.relative_token_change_pct, "%")}}</div>
-        <div class="card-sub">Token CI ${{fmt(tel.relative_token_ci_lo_pct)}} to ${{fmt(tel.relative_token_ci_hi_pct)}}%<br/>Wall Δ ${{fmt(tel.relative_wall_change_pct, "%")}} &bull; Churn Δ ${{fmt(tel.relative_patch_churn_change_pct, "%")}}</div>
+        <div class="card-sub">Token CI ${{fmt(tel.relative_token_ci_lo_pct)}} to ${{fmt(tel.relative_token_ci_hi_pct)}}%<br/>Wall Δ ${{fmt(tel.relative_wall_change_pct, "%")}} &bull; Churn Δ ${{fmt(tel.relative_patch_churn_change_pct, "%")}}${{cacheStr}}</div>
       </div>
       <div class="card">
         <div class="card-label">Calibration &amp; Headroom</div>

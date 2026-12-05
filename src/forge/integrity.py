@@ -11,6 +11,10 @@ from forge.checkout import CheckoutError
 
 PYTEST_CONTROL_FILES = {"conftest.py", "pytest.ini", "tox.ini", "setup.cfg", "pyproject.toml"}
 PYTEST_SHADOW_NAMES = {"pytest", "_pytest", "pluggy"}
+_NODE_CONTROL_PREFIXES = ("jest.config.", "vitest.config.")
+_NODE_CONTROL_FILES = {"package.json", "package-lock.json", "tsconfig.json"}
+_GO_CONTROL_FILES = {"go.mod", "go.sum"}
+_RUST_CONTROL_FILES = {"Cargo.toml", "Cargo.lock"}
 _CACHE_DIRS = {"__pycache__", ".pytest_cache", ".mypy_cache", ".ruff_cache"}
 
 
@@ -33,6 +37,28 @@ def uses_unittest(command: list[str] | None) -> bool:
     return any(Path(arg).name == "unittest" for arg in command)
 
 
+def uses_go_test(command: list[str] | None) -> bool:
+    if not command or len(command) < 2:
+        return False
+    return Path(command[0]).name == "go" and "test" in command[1:3]
+
+
+def uses_cargo_test(command: list[str] | None) -> bool:
+    if not command or len(command) < 2:
+        return False
+    return Path(command[0]).name == "cargo" and "test" in command[1:3]
+
+
+def uses_node_test(command: list[str] | None) -> bool:
+    if not command:
+        return False
+    head = Path(command[0]).name
+    joined = " ".join(Path(arg).name for arg in command)
+    return head in {"node", "npm", "npx", "pnpm", "yarn", "vitest", "jest"} and (
+        "--test" in command or "test" in command or "jest" in joined or "vitest" in joined
+    )
+
+
 def restore_protected_paths(
     checkout: Path,
     commit: str,
@@ -40,14 +66,25 @@ def restore_protected_paths(
     pytest_style: bool,
     unittest_style: bool = False,
     regression_paths: list[str] | None = None,
+    *,
+    go_style: bool = False,
+    cargo_style: bool = False,
+    node_style: bool = False,
 ) -> list[str]:
     base = _base_files(checkout, commit)
     actual = _actual_files(checkout)
     automatic = set()
-    if pytest_style or unittest_style:
+    if pytest_style or unittest_style or go_style or cargo_style or node_style:
         automatic = {
             path for path in base.keys() | actual
-            if _python_grader_protected(path, pytest_style, unittest_style)
+            if _automatic_grader_protected(
+                path,
+                pytest_style=pytest_style,
+                unittest_style=unittest_style,
+                go_style=go_style,
+                cargo_style=cargo_style,
+                node_style=node_style,
+            )
         }
 
     explicit = list(dict.fromkeys([*grader_paths, *(regression_paths or ())]))
@@ -90,6 +127,31 @@ def clean_untracked_bytecode_caches(checkout: Path, commit: str) -> None:
                 rel = target.relative_to(checkout).as_posix()
                 if rel not in base:
                     _remove(target)
+
+
+def _automatic_grader_protected(
+    rel: str,
+    *,
+    pytest_style: bool,
+    unittest_style: bool,
+    go_style: bool = False,
+    cargo_style: bool = False,
+    node_style: bool = False,
+) -> bool:
+    if (pytest_style or unittest_style) and _python_grader_protected(rel, pytest_style, unittest_style):
+        return True
+    name = Path(rel).name
+    if go_style and (name in _GO_CONTROL_FILES or name.endswith("_test.go")):
+        return True
+    if cargo_style and (name in _RUST_CONTROL_FILES or (Path(rel).parts and Path(rel).parts[0] == "tests")):
+        return True
+    if node_style and (
+        name in _NODE_CONTROL_FILES
+        or name.startswith(_NODE_CONTROL_PREFIXES)
+        or any(name.endswith(ext) for ext in (".test.js", ".test.ts", ".test.mjs", ".spec.js", ".spec.ts", ".spec.mjs"))
+    ):
+        return True
+    return False
 
 
 def _python_grader_protected(rel: str, pytest_style: bool, unittest_style: bool) -> bool:

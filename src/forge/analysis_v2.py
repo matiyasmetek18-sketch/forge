@@ -188,6 +188,51 @@ def _sign_flip_permutation_p(deltas: list[float], samples: int, seed: int) -> di
     }
 
 
+def _wilcoxon_signed_rank(deltas: list[float]) -> dict[str, object]:
+    """Compute Wilcoxon signed-rank statistic and p-value across non-zero task deltas."""
+    nonzero = [d for d in deltas if abs(d) > 1e-15]
+    n = len(nonzero)
+    if n == 0:
+        return {"n_nonzero": 0, "w_plus": 0.0, "w_minus": 0.0, "two_sided_p": 1.0 if deltas else None}
+    indexed = sorted(enumerate(nonzero), key=lambda item: abs(item[1]))
+    ranks = [0.0] * n
+    tie_adj = 0.0
+    i = 0
+    while i < n:
+        j = i + 1
+        while j < n and abs(abs(indexed[j][1]) - abs(indexed[i][1])) <= 1e-15:
+            j += 1
+        avg_rank = (i + 1 + j) / 2.0
+        for k in range(i, j):
+            ranks[indexed[k][0]] = avg_rank
+        t = j - i
+        tie_adj += t * (t * t - 1)
+        i = j
+
+    w_plus = sum(rank for rank, d in zip(ranks, nonzero) if d > 0)
+    w_minus = sum(rank for rank, d in zip(ranks, nonzero) if d < 0)
+    if n <= 14:
+        total = 1 << n
+        extreme = 0
+        observed = min(w_plus, w_minus)
+        for mask in range(total):
+            wp = sum(ranks[idx] for idx in range(n) if (mask >> idx) & 1)
+            wm = (n * (n + 1) / 2.0) - wp
+            if min(wp, wm) <= observed + 1e-12:
+                extreme += 1
+        p_val = extreme / total
+    else:
+        mean_w = n * (n + 1) / 4.0
+        var_w = (n * (n + 1) * (2 * n + 1) - tie_adj / 2.0) / 24.0
+        if var_w <= 0:
+            p_val = 1.0
+        else:
+            z = (abs(w_plus - mean_w) - 0.5) / math.sqrt(var_w)
+            z = max(0.0, z)
+            p_val = math.erfc(z / math.sqrt(2.0))
+    return {"n_nonzero": n, "w_plus": w_plus, "w_minus": w_minus, "two_sided_p": p_val}
+
+
 def _bootstrap_metric_relative_ci(
     values_by_task: dict[str, dict[str, list[float]]],
     task_ids: list[str],
@@ -223,6 +268,14 @@ def _bootstrap_task_deltas(deltas: list[float], samples: int, seed: int) -> tupl
 
 def _telemetry_summary(rows: list[sqlite3.Row]) -> dict[str, object]:
     tokens = [_token_total(row) for row in rows]
+    output_toks = [row["output_tokens"] for row in rows]
+    cached_pairs = [
+        (row["input_tokens"], row["cached_input_tokens"])
+        for row in rows
+        if row["input_tokens"] is not None and row["cached_input_tokens"] is not None and row["input_tokens"] > 0
+    ]
+    total_in = sum(inp for inp, _ in cached_pairs)
+    total_cached = sum(c for _, c in cached_pairs)
     wall = [row["wall_seconds"] for row in rows]
     commands = [row["command_count"] for row in rows]
     churn = [_patch_churn(row) for row in rows]
@@ -230,6 +283,8 @@ def _telemetry_summary(rows: list[sqlite3.Row]) -> dict[str, object]:
     return {
         "runs": len(rows),
         "median_tokens": median(v for v in tokens if v is not None) if any(v is not None for v in tokens) else None,
+        "median_output_tokens": median(v for v in output_toks if v is not None) if any(v is not None for v in output_toks) else None,
+        "cache_hit_rate_pct": (total_cached / total_in * 100) if total_in > 0 else None,
         "median_wall_seconds": median(v for v in wall if v is not None) if any(v is not None for v in wall) else None,
         "median_command_count": median(v for v in commands if v is not None) if any(v is not None for v in commands) else None,
         "median_patch_churn": median(v for v in churn if v is not None) if any(v is not None for v in churn) else None,
@@ -251,7 +306,7 @@ def _read_data_v2(db_path: Path, experiment_id: str):
         planned = conn.execute(
             """
             SELECT p.task_id, p.condition, p.trial, p.run_id, p.attempts,
-                   r.status, r.input_tokens, r.output_tokens, r.wall_seconds, r.command_count,
+                   r.status, r.input_tokens, r.cached_input_tokens, r.output_tokens, r.wall_seconds, r.command_count,
                    r.file_change_count, r.protected_paths_modified, r.task_family,
                    r.regression_status, r.regression_exit_code, r.subtests_passed, r.subtests_total,
                    r.files_modified, r.lines_added, r.lines_deleted, r.tamper_detected
@@ -366,6 +421,12 @@ def _compute_report_v2(
     estimate = fmean(deltas) * 100 if deltas else None
     ci_lo, ci_hi = _bootstrap_task_deltas(deltas, samples, seed)
     permutation = _sign_flip_permutation_p(deltas, samples, seed)
+    wilcoxon = _wilcoxon_signed_rank(deltas)
+    win_tie_loss = {
+        "skill_wins": sum(d > 1e-9 for d in deltas),
+        "ties": sum(abs(d) <= 1e-9 for d in deltas),
+        "baseline_wins": sum(d < -1e-9 for d in deltas),
+    }
 
     subtest_estimate = fmean(subtest_deltas) * 100 if subtest_deltas else None
     subtest_ci_lo, subtest_ci_hi = _bootstrap_task_deltas(subtest_deltas, samples, seed + 2)
@@ -579,6 +640,8 @@ def _compute_report_v2(
         "ci_lo_pp": ci_lo,
         "ci_hi_pp": ci_hi,
         "permutation_test": permutation,
+        "wilcoxon_test": wilcoxon,
+        "win_tie_loss": win_tie_loss,
         "subtest_estimate_pp": subtest_estimate,
         "subtest_ci_lo_pp": subtest_ci_lo,
         "subtest_ci_hi_pp": subtest_ci_hi,
@@ -717,10 +780,14 @@ def render_report_v2(report: dict[str, object], markdown: bool = False) -> str:
             lines.append(" ".join(fields))
 
     perm = report["permutation_test"]
+    wtl = report["win_tie_loss"]
+    wil = report["wilcoxon_test"]
     lines.append(
         f"Mean task effect: {_fmt(report['estimate_pp'], ' pp')} "
         f"(95% task-bootstrap CI {_fmt(report['ci_lo_pp'])} to {_fmt(report['ci_hi_pp'])} pp; "
-        f"permutation p={_fmt(perm['two_sided_p'])} [{perm['method']}])"
+        f"permutation p={_fmt(perm['two_sided_p'])} [{perm['method']}]; "
+        f"wilcoxon p={_fmt(wil['two_sided_p'])}; "
+        f"W/T/L={wtl['skill_wins']}/{wtl['ties']}/{wtl['baseline_wins']})"
     )
     if report["subtest_estimate_pp"] is not None:
         lines.append(

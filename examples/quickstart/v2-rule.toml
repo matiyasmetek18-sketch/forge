@@ -1,0 +1,9 @@
+rule_version = "v2"
+min_effect_pp = 5.0
+max_token_increase_pct = 50.0
+max_task_drop_pp = 40.0
+max_crash_rate_pct = 5.0
+max_regression_rate_pct = 5.0
+max_tamper_rate_pct = 0.0
+min_tasks = 2
+min_trials_per_condition = 2

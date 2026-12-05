@@ -28,7 +28,15 @@ from forge.codex_adapter import (
     refresh_secrets,
 )
 from forge.db import RunRecord, insert_run, insert_trajectory
-from forge.integrity import clean_untracked_bytecode_caches, restore_protected_paths, uses_pytest, uses_unittest
+from forge.integrity import (
+    clean_untracked_bytecode_caches,
+    restore_protected_paths,
+    uses_cargo_test,
+    uses_go_test,
+    uses_node_test,
+    uses_pytest,
+    uses_unittest,
+)
 from forge.metrics import collect_patch_metrics, parse_subtest_counts
 from forge.process import ProcessResult, allowed_environment, run_command
 from forge.task import InvalidConfigError, TaskDefinition, load_task
@@ -244,6 +252,9 @@ def _grade_detailed(
 ) -> tuple[list[str], ProcessResult, ProcessResult | None, dict[str, int | str | None], tuple[int | None, int | None], str]:
     pytest_style = uses_pytest(task.grader_cmd) or uses_pytest(task.regression_cmd)
     unittest_style = uses_unittest(task.grader_cmd) or uses_unittest(task.regression_cmd)
+    go_style = uses_go_test(task.grader_cmd) or uses_go_test(task.regression_cmd)
+    cargo_style = uses_cargo_test(task.grader_cmd) or uses_cargo_test(task.regression_cmd)
+    node_style = uses_node_test(task.grader_cmd) or uses_node_test(task.regression_cmd)
     changed_paths = restore_protected_paths(
         checkout,
         snapshot_commit,
@@ -251,6 +262,9 @@ def _grade_detailed(
         pytest_style,
         unittest_style,
         regression_paths=task.regression_paths,
+        go_style=go_style,
+        cargo_style=cargo_style,
+        node_style=node_style,
     )
     clean_untracked_bytecode_caches(checkout, snapshot_commit)
     patch_metrics = collect_patch_metrics(checkout, snapshot_commit)

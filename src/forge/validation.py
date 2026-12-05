@@ -10,7 +10,15 @@ import uuid
 from forge import __version__
 from forge.checkout import disposable_snapshot
 from forge.db import insert_validation
-from forge.integrity import _python_grader_protected, _within, uses_pytest, uses_unittest
+from forge.integrity import (
+    _automatic_grader_protected,
+    _within,
+    uses_cargo_test,
+    uses_go_test,
+    uses_node_test,
+    uses_pytest,
+    uses_unittest,
+)
 from forge.process import ProcessResult
 from forge.runner import _grade_detailed
 from forge.task import InvalidConfigError, TaskDefinition, load_task, task_hash
@@ -59,10 +67,20 @@ def validate_task(path: Path, db_path: Path, repeats: int = 3) -> tuple[bool, st
         protected_roots = [*task.grader_paths, *task.regression_paths]
         pytest_style = uses_pytest(task.grader_cmd) or uses_pytest(task.regression_cmd)
         unittest_style = uses_unittest(task.grader_cmd) or uses_unittest(task.regression_cmd)
+        go_style = uses_go_test(task.grader_cmd) or uses_go_test(task.regression_cmd)
+        cargo_style = uses_cargo_test(task.grader_cmd) or uses_cargo_test(task.regression_cmd)
+        node_style = uses_node_test(task.grader_cmd) or uses_node_test(task.regression_cmd)
         protected = [
             name for name in (item.decode("utf-8", errors="surrogateescape") for item in changed.split(b"\0") if item)
             if any(_within(name, path) for path in protected_roots)
-            or _python_grader_protected(name, pytest_style, unittest_style)
+            or _automatic_grader_protected(
+                name,
+                pytest_style=pytest_style,
+                unittest_style=unittest_style,
+                go_style=go_style,
+                cargo_style=cargo_style,
+                node_style=node_style,
+            )
         ]
         details["protected_changes"] = protected
         values["protected_diff_empty"] = int(not protected)
