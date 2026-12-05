@@ -74,9 +74,18 @@ def dispatch_ui_request(
             experiments = list_experiments_summary(db_path)
             if not experiments:
                 html_doc = (
-                    "<html><body style='font-family:sans-serif;padding:2rem;'>"
-                    "<h1>Forge Navigator</h1><p>No experiments recorded in this database yet.</p>"
-                    "</body></html>"
+                    "<!DOCTYPE html><html lang='en'><head><meta charset='utf-8'/>"
+                    "<title>Forge Navigator</title>"
+                    "<style>body{margin:0;min-height:100vh;display:grid;place-items:center;"
+                    "font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;"
+                    "background:#070d19;color:#f1f5f9;} .card{max-width:480px;padding:2rem;"
+                    "background:#0f172a;border:1px solid #24324a;border-radius:14px;text-align:center;}"
+                    "code{background:#182338;padding:0.15rem 0.4rem;border-radius:5px;}</style></head>"
+                    "<body><div class='card'><h1>Forge Navigator</h1>"
+                    "<p style='color:#94a3b8;'>No experiments are recorded in this database yet.</p>"
+                    "<p style='font-size:0.85rem;color:#cbd5e1;'>Run <code>forge run-experiment manifest.toml</code> "
+                    "or <code>python3 examples/quickstart/run_quickstart.py</code> first.</p>"
+                    "</div></body></html>"
                 )
                 return HTTPStatus.OK, "text/html; charset=utf-8", html_doc.encode("utf-8")
             exp_id = default_experiment_id or str(experiments[0]["experiment_id"])

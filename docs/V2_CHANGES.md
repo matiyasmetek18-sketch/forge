@@ -50,11 +50,18 @@ and recorded databases such as `benchmarks/final/generated/final.sqlite`.
    Added `forge ui` (`src/forge/web_ui.py` local `127.0.0.1` server + JSON APIs
    with experiment switcher, live arm comparison, and interactive power
    calculator), upgraded `forge report-html` (`src/forge/html_report.py`) into
-   a 6-view navigable SPA (`Overview`, `Tasks & Forest Plot`, `Runs Explorer`
-   with slide-over Run Detail Drawer, `Trajectories & Failures`,
-   `Compare & Power`, `Provenance & Audit`, plus light/dark theme toggle),
-   added `forge power`, `forge lint-tasks`, `forge new-task`, and grouped
-   `forge --help` workflow guidance.
+   a 6-view navigable SPA (`Overview` with SVG pass-rate radial gauge, 95%
+   interval whisker vs rule threshold, arm comparison bars, W/T/L dominance bar,
+   and guardrail utilization meters; `Tasks & Forest Plot` with interactive SVG
+   hover tooltips, clickable Task × Condition heatmap matrix, and sortable
+   table; `Runs Explorer` with sortable columns, offline filtered CSV export,
+   and slide-over Run Detail Drawer with token-composition bar; `Trajectories &
+   Failures` with clickable failure chart and Latency-vs-Tokens SVG scatter plot;
+   `Compare & Power` with offline & live arm comparisons and SVG power curve;
+   `Provenance & Audit` with click-to-copy SHA badges and freeze history, plus
+   keyboard shortcuts `1`–`6`, `/`, `d`, `Esc`, print stylesheet, and light/dark
+   theme toggle), added `forge power`, `forge lint-tasks`, `forge new-task`, and
+   grouped `forge --help` workflow guidance.
 10. **Operational audit, preflight, export, & skill linting**: Added
     `forge doctor` (`src/forge/doctor.py`), `forge export`
     (`src/forge/exporter.py` supporting tidy CSV and JSONL export with
