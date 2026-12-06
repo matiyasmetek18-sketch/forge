@@ -5,6 +5,7 @@ import os
 from pathlib import Path, PurePosixPath
 import shutil
 import subprocess
+import sys
 import tempfile
 from typing import Iterator
 
@@ -70,7 +71,10 @@ def _force_rmtree(root: Path) -> None:
         func(path)
 
     if root.exists():
-        shutil.rmtree(root, onexc=on_error)
+        if sys.version_info >= (3, 12):
+            shutil.rmtree(root, onexc=on_error)
+        else:
+            shutil.rmtree(root, onerror=on_error)
 
 
 def _batch_cat_blobs(repo_path: Path, oids: list[str], env: dict[str, str]) -> list[bytes]:

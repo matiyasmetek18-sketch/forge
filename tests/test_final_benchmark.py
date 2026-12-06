@@ -66,10 +66,11 @@ def test_final_metadata_and_independence(prepared):
     assert set(smoke["tasks"]).isdisjoint(manifest["tasks"])
 
 
-def test_freeze_input_package_matches_materialized_manifest(prepared):
+def test_freeze_input_package_matches_materialized_manifest(prepared, monkeypatch):
     root, manifest_path = prepared
     import json
 
+    monkeypatch.setattr("forge.experiment.codex_version", lambda *_args: "codex-stub")
     package = json.loads((ROOT / "FREEZE_INPUTS.json").read_text())
     manifest = load_manifest(manifest_path)
     assert package["skill"]["sha256"] == manifest.skill_sha256
