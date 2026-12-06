@@ -153,12 +153,12 @@ def _check_database(db_path: Path) -> CheckResult:
     return CheckResult("database", "OK", f"{db_path} healthy (schema user_version={ver})")
 
 
-def run_doctor(
+def doctor_report_data(
     *,
     manifest_path: Path | None = None,
     db_path: Path | None = None,
-) -> tuple[bool, str]:
-    """Run Forge environment diagnostics and optionally check a manifest or database."""
+) -> dict[str, object]:
+    """Return structured Forge environment diagnostics."""
     checks: list[CheckResult] = [
         _check_python(),
         _check_git(),
@@ -174,9 +174,22 @@ def run_doctor(
         checks.append(_check_database(db_path))
 
     checks.extend(_check_agents(required_agent=required_agent))
-
     ok = all(item.status != "FAIL" for item in checks)
+    return {
+        "ok": ok,
+        "checks": [{"name": item.name, "status": item.status, "detail": item.detail} for item in checks],
+    }
+
+
+def run_doctor(
+    *,
+    manifest_path: Path | None = None,
+    db_path: Path | None = None,
+) -> tuple[bool, str]:
+    """Run Forge environment diagnostics and optionally check a manifest or database."""
+    report = doctor_report_data(manifest_path=manifest_path, db_path=db_path)
+    ok = bool(report["ok"])
     lines = ["Forge Doctor", "------------"]
-    for item in checks:
-        lines.append(f"[{item.status:4s}] {item.name}: {item.detail}")
+    for item in report["checks"]:  # type: ignore[union-attr]
+        lines.append(f"[{item['status']:4s}] {item['name']}: {item['detail']}")
     return ok, "\n".join(lines) + "\n"

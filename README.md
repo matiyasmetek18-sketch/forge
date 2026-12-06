@@ -1,15 +1,41 @@
 # Forge
 
-Forge is a standard-library runtime for controlled, evidence-driven evaluation
-of procedural skills for coding agents. It asks a narrow research question:
-does giving the same agent a fixed procedure improve task success over an
-otherwise identical baseline, and at what operational cost?
+[![CI](https://github.com/matiyasmetek18-sketch/forge/actions/workflows/ci.yml/badge.svg)](https://github.com/matiyasmetek18-sketch/forge/actions/workflows/ci.yml)
+![Python 3.11–3.14](https://img.shields.io/badge/python-3.11%E2%80%933.14-blue.svg)
+![Zero Dependencies](https://img.shields.io/badge/dependencies-stdlib--only-brightgreen.svg)
+![License Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)
 
-Forge was built because a prompt comparison is only useful when repository
-state, model settings, grading, trial order, telemetry, and decision rules are
-controlled and recoverable. It creates a seeded run plan, isolates every run in
-a history-free Git snapshot, restores protected grader inputs after the agent
-exits, and records append-only observations in SQLite.
+Forge is a standard-library runtime for controlled, evidence-driven evaluation
+of procedural skills for coding agents. It asks a causal systems question:
+**does giving the same coding agent a fixed procedural skill improve task success
+over an identical baseline, and at what operational cost?**
+
+Instead of ad-hoc prompt evals, Forge enforces deterministic seeded run plans,
+history-free single-commit Git snapshots, post-run grader restoration, dual-phase
+regression checks, cryptographic experiment freezes, and task-clustered
+statistical inference persisted in append-only SQLite (`v10`).
+
+## Try It In 30 Seconds (Zero API Keys)
+
+```sh
+python3 -m venv .venv && source .venv/bin/activate
+python3 -m pip install -e ".[dev]"
+
+forge doctor
+forge quickstart --out-dir /tmp/forge-demo
+forge ui --db /tmp/forge-demo/quickstart.sqlite
+```
+
+`forge quickstart` runs a complete 2-task, 2-arm experiment end-to-end
+(`lint-tasks` -> `lint-skill` -> `validate-task` -> `freeze` ->
+`run-experiment --workers 2` -> `verify` -> `analyze --v2` -> `export` ->
+`report-html`), generating a SQLite DB, sanitized CSV, and interactive offline
+HTML dashboard without external network calls or API keys.
+
+See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the full system
+architecture, tamper threat model, SQLite schema, and statistical design, and
+[`CHANGELOG.md`](CHANGELOG.md) / [`CONTRIBUTING.md`](CONTRIBUTING.md) for
+development details.
 
 ## V1 Result
 
@@ -204,6 +230,31 @@ regressions of tests that already passed, semantic code quality beyond the
 grader, external validity to large repositories, or adversaries with knowledge
 of host paths. These limits are part of the reported result, not footnotes to
 it.
+
+## CLI Reference
+
+| Command | Purpose |
+|---|---|
+| `forge quickstart [--out-dir DIR]` | Run end-to-end 2-task, 2-arm demo with zero API keys |
+| `forge doctor [--manifest M] [--db D] [--json]` | Verify Python, Git, SQLite, auth permissions, & freeze readiness |
+| `forge new-task <dir> --task-id <id> --family <fam>` | Scaffold a multi-module task case with target & regression suites |
+| `forge lint-tasks <tasks...>` | Detect unprotected tests and reference-symbol prompt leakage |
+| `forge lint-skill <skills...> [--tasks ...]` | Validate encoding, token budget, and benchmark contamination |
+| `forge validate-task <task.toml> --db <db>` | Verify base fails, reference passes, and history is hidden |
+| `forge freeze <manifest.toml> --db <db> --rule <r>` | Lock manifest, benchmark, skill, rule, analysis, & runtime SHA-256s |
+| `forge run-experiment <manifest.toml> [--workers N]` | Execute or resume seeded multi-arm experiments with budgets |
+| `forge run-once <task.toml> ...` | Execute a single isolated snapshot trial |
+| `forge status --db <db> [--json]` | Inspect run slot counts, token spend, freezes, & tampers |
+| `forge inspect --db <db> --experiment-id <id>` | Drill into per-run outcomes, subtests, regressions, & churn |
+| `forge trajectories --db <db> --experiment-id <id>` | Summarize tool-order discipline and failure taxonomy |
+| `forge verify --db <db> --experiment-id <id>` | Audit SQLite integrity, snapshot parity, & freeze reproducibility |
+| `forge analyze --db <db> --experiment-id <id> [--fail-on ...]` | Compute V1/V2 inference, guardrails, verdicts, & CI exit gates |
+| `forge compare --db-a <db> --exp-a <id> ...` | Compare any two arms or experiments pairwise |
+| `forge power --tasks N --trials K --effect-pp P` | Simulate task-clustered statistical power and token budgets |
+| `forge export --db <db> --experiment-id <id> --format csv\|jsonl` | Export tidy run datasets with optional `--sanitize` redaction |
+| `forge sanitize-db --src <db> --out <clean.sqlite>` | Strip host filesystem paths for public dataset release |
+| `forge report-html --db <db> --experiment-id <id> --out r.html` | Render a self-contained offline 6-view Forge Navigator report |
+| `forge ui --db <db>` | Launch the live local `127.0.0.1` Forge Navigator web UI |
 
 ## License
 

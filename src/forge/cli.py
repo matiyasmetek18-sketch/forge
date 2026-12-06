@@ -8,14 +8,21 @@ import sys
 from forge import __version__
 from forge.analysis import AnalysisMismatchError, analyze_experiment, render_report
 from forge.analysis_v2 import analyze_experiment_v2, render_report_v2
-from forge.audit import experiment_status, inspect_runs, sanitize_database, verify_experiment
+from forge.audit import (
+    experiment_status,
+    experiment_status_data,
+    inspect_runs,
+    sanitize_database,
+    verify_experiment,
+)
 from forge.compare import compare_arms, render_comparison
-from forge.doctor import run_doctor
+from forge.doctor import doctor_report_data, run_doctor
 from forge.experiment import load_manifest
 from forge.exporter import export_runs
 from forge.freeze import _rule_version, record_freeze
 from forge.html_report import render_html_dashboard
 from forge.power import render_power_report, simulate_power
+from forge.quickstart import main as run_quickstart_cli
 from forge.runner import RunOnceRequest, run_once
 from forge.scaffolding import lint_skills, lint_tasks, scaffold_task
 from forge.scheduler import CredentialError, run_experiment
@@ -26,7 +33,8 @@ from forge.web_ui import serve_ui
 
 
 WORKFLOW_GUIDE = """Typical evaluation workflow:
-  1. Author & check:   forge doctor [--manifest <manifest.toml>] [--db <db.sqlite>]
+  0. Zero-key demo:    forge quickstart [--out-dir <dir>]
+  1. Author & check:   forge doctor [--manifest <manifest.toml>] [--db <db.sqlite>] [--json]
                        forge new-task <dir> --task-id <id> --family <family>
                        forge lint-tasks <tasks...>
                        forge lint-skill <skill.md> [--tasks <tasks...>]
@@ -34,11 +42,11 @@ WORKFLOW_GUIDE = """Typical evaluation workflow:
   2. Plan & freeze:    forge run-experiment <manifest.toml> --plan-only
                        forge freeze <manifest.toml> --db <db.sqlite> --rule <rule.toml>
   3. Execute:          forge run-experiment <manifest.toml> [--workers 4]
-  4. Inspect & verify: forge status --db <db.sqlite>
+  4. Inspect & verify: forge status --db <db.sqlite> [--json]
                        forge inspect --db <db.sqlite> --experiment-id <id> [--failures-only]
                        forge trajectories --db <db.sqlite> --experiment-id <id>
                        forge verify --db <db.sqlite> --experiment-id <id> [--rule <rule.toml>]
-  5. Analyze & browse: forge analyze --db <db.sqlite> --experiment-id <id> [--v2] [--rule <rule.toml>]
+  5. Analyze & browse: forge analyze --db <db.sqlite> --experiment-id <id> [--v2] [--rule <rule.toml>] [--fail-on reject|not-promote]
                        forge export --db <db.sqlite> --experiment-id <id> --format csv --out runs.csv
                        forge report-html --db <db.sqlite> --experiment-id <id> --out report.html
                        forge ui --db <db.sqlite>
@@ -101,10 +109,17 @@ def main(argv: list[str] | None = None) -> int:
     analyze_parser.add_argument("--treatment-condition", default="skill")
     analyze_parser.add_argument("--bootstrap-samples", type=int, default=10000)
     analyze_parser.add_argument("--analysis-seed", type=int, default=12345)
+    analyze_parser.add_argument(
+        "--fail-on",
+        choices=["never", "reject", "not-promote"],
+        default="never",
+        help="Return exit code 1 when verdict fails a CI quality gate",
+    )
 
     status_parser = subparsers.add_parser("status", help="Show experiment progress, spend, and status counts")
     status_parser.add_argument("--db", required=True)
     status_parser.add_argument("--experiment-id")
+    status_parser.add_argument("--json", action="store_true")
 
     inspect_parser = subparsers.add_parser("inspect", help="Inspect per-run outcomes, subtests, regressions, and churn")
     inspect_parser.add_argument("--db", required=True)
@@ -184,6 +199,10 @@ def main(argv: list[str] | None = None) -> int:
     doctor_parser = subparsers.add_parser("doctor", help="Check Python, Git, SQLite, auth, and optional manifest/DB readiness")
     doctor_parser.add_argument("--manifest")
     doctor_parser.add_argument("--db")
+    doctor_parser.add_argument("--json", action="store_true")
+
+    quickstart_parser = subparsers.add_parser("quickstart", help="Run a self-contained zero-API-key end-to-end demo")
+    quickstart_parser.add_argument("--out-dir", help="Keep generated DB, CSV, and HTML dashboard in this directory")
 
     export_parser = subparsers.add_parser("export", help="Export tidy run-level dataset as CSV or JSONL")
     export_parser.add_argument("--db", required=True)
@@ -227,13 +246,22 @@ def main(argv: list[str] | None = None) -> int:
                     encoding="utf-8",
                 )
             print(plain_text, end="")
+            verdict = str(report.get("verdict", ""))
+            if args.fail_on == "reject" and verdict == "REJECT":
+                return 1
+            if args.fail_on == "not-promote" and verdict != "PROMOTE":
+                return 1
             return 0
         except (InvalidConfigError, AnalysisMismatchError) as exc:
             print(f"analysis_error: {exc}")
             return 2
     if args.command == "status":
         try:
-            print(experiment_status(Path(args.db), args.experiment_id), end="")
+            if args.json:
+                data = experiment_status_data(Path(args.db), args.experiment_id)
+                print(json.dumps({"experiments": data}, indent=2, sort_keys=True))
+            else:
+                print(experiment_status(Path(args.db), args.experiment_id), end="")
             return 0
         except InvalidConfigError as exc:
             print(f"status_error: {exc}")
@@ -368,15 +396,21 @@ def main(argv: list[str] | None = None) -> int:
             return 2
     if args.command == "doctor":
         try:
-            ok, output = run_doctor(
-                manifest_path=Path(args.manifest) if args.manifest is not None else None,
-                db_path=Path(args.db) if args.db is not None else None,
-            )
+            m_path = Path(args.manifest) if args.manifest is not None else None
+            d_path = Path(args.db) if args.db is not None else None
+            if args.json:
+                report = doctor_report_data(manifest_path=m_path, db_path=d_path)
+                print(json.dumps(report, indent=2, sort_keys=True))
+                return 0 if report["ok"] else 1
+            ok, output = run_doctor(manifest_path=m_path, db_path=d_path)
             print(output, end="")
             return 0 if ok else 1
         except InvalidConfigError as exc:
             print(f"doctor_error: {exc}")
             return 2
+    if args.command == "quickstart":
+        qs_argv = ["--out-dir", args.out_dir] if args.out_dir is not None else []
+        return run_quickstart_cli(qs_argv)
     if args.command == "export":
         try:
             summary = export_runs(

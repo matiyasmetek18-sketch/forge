@@ -37,7 +37,7 @@ def _runs_columns(conn: sqlite3.Connection) -> set[str]:
     return {row[1] for row in conn.execute("PRAGMA table_info(runs)")}
 
 
-def experiment_status(db_path: Path, experiment_id: str | None = None) -> str:
+def experiment_status_data(db_path: Path, experiment_id: str | None = None) -> list[dict[str, object]]:
     with _connect_readonly(db_path) as conn:
         run_cols = _runs_columns(conn)
         tamper_col = "r.tamper_detected" if "tamper_detected" in run_cols else "NULL AS tamper_detected"
@@ -48,9 +48,9 @@ def experiment_status(db_path: Path, experiment_id: str | None = None) -> str:
         else:
             experiments = conn.execute("SELECT * FROM experiments ORDER BY start_time").fetchall()
             if not experiments:
-                return "No experiments recorded.\n"
+                return []
 
-        lines: list[str] = []
+        results: list[dict[str, object]] = []
         for exp in experiments:
             eid = exp["experiment_id"]
             planned = conn.execute(
@@ -65,7 +65,7 @@ def experiment_status(db_path: Path, experiment_id: str | None = None) -> str:
             ).fetchall()
             completed = sum(1 for r in planned if r["run_id"] is not None and (r["status"] != "infra_error" or r["attempts"] >= 2))
             pending = len(planned) - completed
-            statuses = Counter(r["status"] for r in planned if r["run_id"] is not None)
+            statuses = dict(sorted(Counter(r["status"] for r in planned if r["run_id"] is not None).items()))
             tokens = sum((r["input_tokens"] or 0) + (r["output_tokens"] or 0) for r in planned if r["run_id"] is not None)
             tampers = sum(
                 1 for r in planned
@@ -78,13 +78,34 @@ def experiment_status(db_path: Path, experiment_id: str | None = None) -> str:
                 "SELECT COUNT(*) FROM freezes WHERE manifest_sha256=? AND benchmark_hash=? AND skill_sha256 IS ?",
                 (exp["manifest_sha256"], exp["benchmark_hash"], exp["skill_sha256"]),
             ).fetchone()[0]
-            lines.append(
-                f"{eid} ({exp['phase']}, agent={exp['agent_name']} model={exp['model'] or 'n/a'}): "
-                f"slots={completed}/{len(planned)} done ({pending} pending), "
-                f"freezes={freezes}, tokens={tokens}, tampers={tampers}, "
-                f"statuses={json.dumps(dict(sorted(statuses.items())), sort_keys=True)}"
-            )
-        return "\n".join(lines) + "\n"
+            results.append({
+                "experiment_id": eid,
+                "phase": exp["phase"],
+                "agent": exp["agent_name"],
+                "model": exp["model"],
+                "completed_slots": completed,
+                "planned_slots": len(planned),
+                "pending_slots": pending,
+                "freezes": freezes,
+                "tokens": tokens,
+                "tampers": tampers,
+                "statuses": statuses,
+            })
+        return results
+
+
+def experiment_status(db_path: Path, experiment_id: str | None = None) -> str:
+    rows = experiment_status_data(db_path, experiment_id)
+    if not rows:
+        return "No experiments recorded.\n"
+    lines = [
+        f"{r['experiment_id']} ({r['phase']}, agent={r['agent']} model={r['model'] or 'n/a'}): "
+        f"slots={r['completed_slots']}/{r['planned_slots']} done ({r['pending_slots']} pending), "
+        f"freezes={r['freezes']}, tokens={r['tokens']}, tampers={r['tampers']}, "
+        f"statuses={json.dumps(r['statuses'], sort_keys=True)}"
+        for r in rows
+    ]
+    return "\n".join(lines) + "\n"
 
 
 def inspect_runs(

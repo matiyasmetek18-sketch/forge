@@ -21,7 +21,49 @@ jobs:
           python-version: ${{ matrix.python-version }}
       - name: Install Forge with dev dependencies
         run: python -m pip install -e ".[dev]"
-      - name: Verify CLI entrypoint
-        run: forge --version && forge --help
-      - name: Run test suite
+      - name: Verify CLI & compile without SyntaxWarnings
+        run: |
+          forge --version && forge --help
+          python -W error -m compileall -q src tests
+      - name: Run full test suite
         run: pytest -q
+
+  macos-smoke:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install Forge with dev dependencies
+        run: python -m pip install -e ".[dev]"
+      - name: Run macOS smoke & adversarial checks
+        run: pytest -q tests/test_architecture.py tests/test_ui.py tests/test_adversarial.py tests/test_expansion.py
+
+  packaging-and-demo:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Build standalone wheel
+        run: python -m pip wheel --no-deps -w dist .
+      - name: Install built wheel into clean venv
+        run: |
+          python -m venv /tmp/clean-forge
+          /tmp/clean-forge/bin/pip install dist/*.whl
+      - name: Verify standalone wheel CLI, doctor, and zero-key quickstart
+        run: |
+          cd /tmp
+          /tmp/clean-forge/bin/forge doctor --json
+          /tmp/clean-forge/bin/forge quickstart --out-dir /tmp/forge-ci-demo
+          /tmp/clean-forge/bin/forge status --db /tmp/forge-ci-demo/quickstart.sqlite --json
+          /tmp/clean-forge/bin/forge export --db /tmp/forge-ci-demo/quickstart.sqlite --experiment-id quickstart-v2 --format jsonl --out /tmp/forge-ci-demo/runs.jsonl --sanitize
+      - uses: actions/upload-artifact@v4
+        with:
+          name: forge-quickstart-demo
+          path: |
+            /tmp/forge-ci-demo/report.html
+            /tmp/forge-ci-demo/runs.csv
+            /tmp/forge-ci-demo/runs.jsonl
