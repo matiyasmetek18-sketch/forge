@@ -337,14 +337,32 @@ def test_analysis_v2_wilcoxon_wtl_and_cache_telemetry(tmp_path: Path) -> None:
     assert report["telemetry"]["skill"]["cache_hit_rate_pct"] == pytest.approx(60.0)
     assert report["telemetry"]["baseline"]["median_output_tokens"] == pytest.approx(300.0)
     assert report["telemetry"]["skill"]["median_output_tokens"] == pytest.approx(150.0)
+    assert report["stability"]["baseline_pass_pow_k_pct"] == pytest.approx(20.0)
+    assert report["stability"]["skill_pass_pow_k_pct"] == pytest.approx(100.0)
+    assert report["stability"]["baseline_flaky_tasks"] == 0
+    assert report["effect_distribution"]["median_delta_pp"] == pytest.approx(100.0)
+    assert report["effect_distribution"]["iqr_pp"] == pytest.approx(0.0)
+    assert report["efficiency"]["baseline_tokens_per_pass"] == pytest.approx(6500.0)
+    assert report["efficiency"]["skill_tokens_per_pass"] == pytest.approx(1150.0)
 
     text_report = render_report_v2(report)
     assert "wilcoxon p=" in text_report
     assert "W/T/L=4/1/0" in text_report
+    assert "Consistency (pass^k):" in text_report
 
     html = render_html_dashboard(db_path, "exp-stats", bootstrap_samples=200)
     assert "wilcoxon" in html.lower()
     assert "W/T/L" in html
+    assert "pass^k" in html.lower()
+
+    from forge.compare import compare_arms, render_comparison
+
+    cmp_rep = compare_arms(db_path, "exp-stats", "baseline", db_path, "exp-stats", "skill", bootstrap_samples=200, seed=7)
+    assert cmp_rep["win_tie_loss"] == {"b_wins": 4, "ties": 1, "a_wins": 0}
+    assert cmp_rep["improved_tasks"] == ["t0", "t1", "t2", "t3"]
+    assert cmp_rep["regressed_tasks"] == []
+    assert cmp_rep["wilcoxon_test"]["two_sided_p"] == pytest.approx(0.125)
+    assert "B/T/A=4/1/0" in render_comparison(cmp_rep)
 
     csv_sanitized = tmp_path / "sanitized.csv"
     export_runs(db_path, "exp-stats", "csv", csv_sanitized, sanitize=True)

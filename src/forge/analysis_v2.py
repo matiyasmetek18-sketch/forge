@@ -10,7 +10,7 @@ import math
 from pathlib import Path
 import random
 import sqlite3
-from statistics import fmean, median
+from statistics import fmean, median, stdev
 import tomllib
 import uuid
 
@@ -565,6 +565,60 @@ def _compute_report_v2(
         "max_possible_gain_pp": headroom_pp,
     }
 
+    baseline_all_pass = sum(row["baseline_rate"] == 1.0 for row in task_rows)
+    skill_all_pass = sum(row["skill_rate"] == 1.0 for row in task_rows)
+    baseline_flaky = sum(0.0 < row["baseline_rate"] < 1.0 for row in task_rows)
+    skill_flaky = sum(0.0 < row["skill_rate"] < 1.0 for row in task_rows)
+    n_t = len(task_rows)
+    stability = {
+        "baseline_all_pass_tasks": baseline_all_pass,
+        "skill_all_pass_tasks": skill_all_pass,
+        "baseline_flaky_tasks": baseline_flaky,
+        "skill_flaky_tasks": skill_flaky,
+        "baseline_pass_pow_k_pct": (baseline_all_pass / n_t * 100) if n_t else None,
+        "skill_pass_pow_k_pct": (skill_all_pass / n_t * 100) if n_t else None,
+    }
+
+    delta_pps = sorted(row["delta_pp"] for row in task_rows)
+    if delta_pps:
+        p25 = _percentile(delta_pps, 0.25)
+        p75 = _percentile(delta_pps, 0.75)
+        effect_distribution = {
+            "min_delta_pp": delta_pps[0],
+            "p25_delta_pp": p25,
+            "median_delta_pp": median(delta_pps),
+            "p75_delta_pp": p75,
+            "max_delta_pp": delta_pps[-1],
+            "iqr_pp": p75 - p25,
+            "sd_pp": stdev(delta_pps) if len(delta_pps) >= 2 else 0.0,
+        }
+    else:
+        effect_distribution = {
+            "min_delta_pp": None,
+            "p25_delta_pp": None,
+            "median_delta_pp": None,
+            "p75_delta_pp": None,
+            "max_delta_pp": None,
+            "iqr_pp": None,
+            "sd_pp": None,
+        }
+
+    def _tokens_per_pass(rows: list[sqlite3.Row]) -> float | None:
+        solved = sum(1 for r in rows if r["status"] == "passed")
+        toks = [v for r in rows if (v := _token_total(r)) is not None]
+        if solved == 0 or not toks:
+            return None
+        return sum(toks) / solved
+
+    base_tpp = _tokens_per_pass(by_condition["baseline"])
+    skill_tpp = _tokens_per_pass(by_condition["skill"])
+    tpp_change_pct, _ = _relative_tokens(base_tpp, skill_tpp)
+    efficiency = {
+        "baseline_tokens_per_pass": base_tpp,
+        "skill_tokens_per_pass": skill_tpp,
+        "tokens_per_pass_change_pct": tpp_change_pct,
+    }
+
     family_breakdown = {}
     for family, entries in sorted(by_family.items()):
         family_breakdown[family] = {
@@ -646,6 +700,9 @@ def _compute_report_v2(
         "subtest_ci_lo_pp": subtest_ci_lo,
         "subtest_ci_hi_pp": subtest_ci_hi,
         "saturation": saturation,
+        "stability": stability,
+        "effect_distribution": effect_distribution,
+        "efficiency": efficiency,
         "telemetry": telemetry,
         "health": health,
         "guardrails": guardrails,
@@ -801,6 +858,15 @@ def render_report_v2(report: dict[str, object], markdown: bool = False) -> str:
         f"floor={sat['baseline_floor_tasks']}/{report['n_tasks']}, "
         f"discordant={sat['discordant_tasks']}, max headroom={_fmt(sat['max_possible_gain_pp'], ' pp')})"
     )
+    stab = report.get("stability")
+    eff = report.get("efficiency")
+    if stab and eff:
+        lines.append(
+            f"Consistency (pass^k): baseline={_fmt(stab['baseline_pass_pow_k_pct'], '%')} ({stab['baseline_flaky_tasks']} flaky), "
+            f"skill={_fmt(stab['skill_pass_pow_k_pct'], '%')} ({stab['skill_flaky_tasks']} flaky); "
+            f"tokens/solve: B={_fmt(eff['baseline_tokens_per_pass'])}, S={_fmt(eff['skill_tokens_per_pass'])} "
+            f"({_fmt(eff['tokens_per_pass_change_pct'], '%')})"
+        )
     for condition in ("baseline", "skill"):
         data = report["telemetry"][condition]
         lines.append(

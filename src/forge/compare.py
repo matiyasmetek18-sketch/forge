@@ -14,6 +14,7 @@ from forge.analysis_v2 import (
     _sign_flip_permutation_p,
     _subtest_rate,
     _token_total,
+    _wilcoxon_signed_rank,
 )
 from forge.task import InvalidConfigError
 
@@ -130,6 +131,11 @@ def compare_arms(
     estimate_pp = fmean(deltas) * 100
     ci_lo, ci_hi = _bootstrap_task_deltas(deltas, bootstrap_samples, seed)
     perm = _sign_flip_permutation_p(deltas, bootstrap_samples, seed)
+    wilcoxon = _wilcoxon_signed_rank(deltas)
+    improved_tasks = [r["task_id"] for r in task_rows if r["delta_pp"] > 1e-9]
+    regressed_tasks = [r["task_id"] for r in task_rows if r["delta_pp"] < -1e-9]
+    tied_tasks = [r["task_id"] for r in task_rows if abs(r["delta_pp"]) <= 1e-9]
+    win_tie_loss = {"b_wins": len(improved_tasks), "ties": len(tied_tasks), "a_wins": len(regressed_tasks)}
     sub_est = fmean(subtest_deltas) * 100 if subtest_deltas else None
     sub_lo, sub_hi = _bootstrap_task_deltas(subtest_deltas, bootstrap_samples, seed + 1)
 
@@ -151,6 +157,11 @@ def compare_arms(
         "ci_lo_pp": ci_lo,
         "ci_hi_pp": ci_hi,
         "permutation_test": perm,
+        "wilcoxon_test": wilcoxon,
+        "win_tie_loss": win_tie_loss,
+        "improved_tasks": improved_tasks,
+        "regressed_tasks": regressed_tasks,
+        "tied_tasks": tied_tasks,
         "subtest_estimate_pp": sub_est,
         "subtest_ci_lo_pp": sub_lo,
         "subtest_ci_hi_pp": sub_hi,
@@ -197,11 +208,17 @@ def render_comparison(report: dict[str, object], markdown: bool = False) -> str:
                 f"{task['a_valid']} {task['b_valid']}"
             )
     perm = report["permutation_test"]
+    wil = report.get("wilcoxon_test", {})
+    wtl = report.get("win_tie_loss", {})
     lines.append(
         f"Effect (B - A): {_fmt(report['estimate_pp'], ' pp')} "
         f"(95% CI {_fmt(report['ci_lo_pp'])} to {_fmt(report['ci_hi_pp'])} pp; "
-        f"permutation p={_fmt(perm['two_sided_p'])} [{perm['method']}])"
+        f"permutation p={_fmt(perm['two_sided_p'])} [{perm['method']}]; "
+        f"wilcoxon p={_fmt(wil.get('two_sided_p'))}; "
+        f"B/T/A={wtl.get('b_wins', 0)}/{wtl.get('ties', 0)}/{wtl.get('a_wins', 0)})"
     )
+    if report.get("regressed_tasks"):
+        lines.append(f"Regressed vs Arm A: {', '.join(report['regressed_tasks'])}")
     if report["subtest_estimate_pp"] is not None:
         lines.append(
             f"Subtest delta: {_fmt(report['subtest_estimate_pp'], ' pp')} "

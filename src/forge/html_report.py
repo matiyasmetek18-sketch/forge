@@ -275,7 +275,7 @@ def build_dashboard_payload(
 
 
 def render_ui_shell(payload: dict[str, object]) -> str:
-    """Render the self-contained interactive Forge UI shell."""
+    """Render a calm, uncluttered, self-contained 4-view interactive Forge UI."""
     exp_id = str(payload["experiment"]["experiment_id"])
     safe_json = (
         json.dumps(payload, separators=(",", ":"), allow_nan=False)
@@ -288,19 +288,18 @@ def render_ui_shell(payload: dict[str, object]) -> str:
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>Forge Navigator — {html.escape(exp_id)}</title>
+<title>Forge — {html.escape(exp_id)}</title>
 <style>
   :root {{
-    --bg: #f4f7fb;
+    --bg: #fafafa;
     --surface: #ffffff;
-    --surface-alt: #eef2f7;
-    --border: #dce3ee;
-    --text: #0f172a;
-    --muted: #475569;
-    --soft: #64748b;
+    --surface-alt: #f3f4f6;
+    --border: #e5e7eb;
+    --text: #111827;
+    --muted: #4b5563;
+    --soft: #6b7280;
     --accent: #2563eb;
-    --accent-2: #7c3aed;
-    --accent-soft: #dbeafe;
+    --accent-soft: #eff6ff;
     --green: #15803d;
     --green-bright: #16a34a;
     --green-soft: #dcfce7;
@@ -310,23 +309,19 @@ def render_ui_shell(payload: dict[str, object]) -> str:
     --amber: #b45309;
     --amber-bright: #d97706;
     --amber-soft: #fef3c7;
-    --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
-    --shadow-md: 0 10px 30px rgba(15, 23, 42, 0.12);
-    --sidebar-w: 268px;
     --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   }}
   [data-theme="dark"] {{
-    --bg: #070d19;
-    --surface: #0f172a;
-    --surface-alt: #182338;
-    --border: #24324a;
-    --text: #f1f5f9;
+    --bg: #090d16;
+    --surface: #111827;
+    --surface-alt: #1f2937;
+    --border: #1f2a3d;
+    --text: #f3f4f6;
     --muted: #cbd5e1;
-    --soft: #94a3b8;
+    --soft: #9ca3af;
     --accent: #60a5fa;
-    --accent-2: #a78bfa;
-    --accent-soft: #172a4f;
+    --accent-soft: #172554;
     --green: #4ade80;
     --green-bright: #22c55e;
     --green-soft: #0f3d23;
@@ -336,149 +331,124 @@ def render_ui_shell(payload: dict[str, object]) -> str:
     --amber: #fbbf24;
     --amber-bright: #f59e0b;
     --amber-soft: #452809;
-    --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.35);
-    --shadow-md: 0 14px 36px rgba(0, 0, 0, 0.55);
   }}
   * {{ box-sizing: border-box; }}
-  body {{ margin: 0; font-family: var(--sans); background: var(--bg); color: var(--text); display: flex; min-height: 100vh; font-variant-numeric: tabular-nums; }}
-  .sidebar {{ width: var(--sidebar-w); background: var(--surface); border-right: 1px solid var(--border); padding: 1.15rem 0.95rem; display: flex; flex-direction: column; gap: 1rem; position: sticky; top: 0; height: 100vh; overflow-y: auto; flex-shrink: 0; }}
-  .brand {{ display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0 0.25rem; }}
-  .brand-row {{ display: flex; align-items: center; gap: 0.55rem; }}
-  .brand-logo {{ width: 32px; height: 32px; border-radius: 9px; background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #fff; display: grid; place-items: center; font-weight: 800; font-size: 0.95rem; box-shadow: var(--shadow-sm); flex-shrink: 0; }}
-  .brand-title {{ font-size: 1.08rem; font-weight: 800; letter-spacing: -0.02em; }}
-  .brand-sub {{ font-size: 0.7rem; color: var(--soft); text-transform: uppercase; letter-spacing: 0.06em; }}
-  .nav-group {{ display: flex; flex-direction: column; gap: 0.28rem; }}
-  .nav-label {{ font-size: 0.68rem; font-weight: 700; color: var(--soft); text-transform: uppercase; letter-spacing: 0.07em; padding: 0.35rem 0.5rem 0.15rem; }}
-  .nav-btn {{ display: flex; align-items: center; justify-content: space-between; width: 100%; border: 1px solid transparent; background: transparent; color: var(--muted); padding: 0.54rem 0.68rem; border-radius: 9px; cursor: pointer; font-size: 0.86rem; font-weight: 500; text-align: left; transition: all 0.16s ease; }}
-  .nav-btn:hover {{ background: var(--surface-alt); color: var(--text); transform: translateX(2px); }}
-  .nav-btn.active {{ background: var(--accent-soft); color: var(--accent); font-weight: 700; border-color: color-mix(in srgb, var(--accent) 30%, transparent); }}
-  .pill {{ display: inline-flex; align-items: center; gap: 0.25rem; padding: 0.14rem 0.52rem; border-radius: 999px; font-size: 0.72rem; font-weight: 700; white-space: nowrap; }}
+  body {{ margin: 0; font-family: var(--sans); background: var(--bg); color: var(--text); display: flex; min-height: 100vh; font-variant-numeric: tabular-nums; line-height: 1.45; }}
+  .sidebar {{ width: 216px; background: var(--surface); border-right: 1px solid var(--border); padding: 1.25rem 0.85rem; display: flex; flex-direction: column; gap: 1.25rem; position: sticky; top: 0; height: 100vh; flex-shrink: 0; }}
+  .brand {{ display: flex; align-items: center; gap: 0.55rem; padding: 0 0.4rem; }}
+  .brand-mark {{ width: 26px; height: 26px; border-radius: 7px; background: var(--accent); color: #fff; display: grid; place-items: center; font-weight: 800; font-size: 0.85rem; }}
+  .brand-title {{ font-size: 1rem; font-weight: 700; letter-spacing: -0.02em; }}
+  .nav-group {{ display: flex; flex-direction: column; gap: 0.2rem; }}
+  .nav-btn {{ width: 100%; border: 0; background: transparent; color: var(--muted); padding: 0.52rem 0.7rem; border-radius: 8px; cursor: pointer; font-size: 0.88rem; font-weight: 500; text-align: left; transition: background 0.14s, color 0.14s; }}
+  .nav-btn:hover {{ background: var(--surface-alt); color: var(--text); }}
+  .nav-btn.active {{ background: var(--accent-soft); color: var(--accent); font-weight: 600; }}
+  .side-foot {{ margin-top: auto; padding: 0 0.45rem; font-size: 0.73rem; color: var(--soft); }}
+  .main {{ flex: 1; min-width: 0; display: flex; flex-direction: column; }}
+  .topbar {{ background: var(--surface); border-bottom: 1px solid var(--border); padding: 0.75rem 1.75rem; display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; position: sticky; top: 0; z-index: 10; }}
+  .crumbs {{ display: flex; align-items: center; gap: 0.55rem; flex-wrap: wrap; font-size: 0.9rem; }}
+  .controls {{ display: flex; align-items: center; gap: 0.5rem; }}
+  .pill {{ display: inline-flex; align-items: center; gap: 0.25rem; padding: 0.14rem 0.55rem; border-radius: 999px; font-size: 0.72rem; font-weight: 600; white-space: nowrap; }}
   .pill-green {{ background: var(--green-soft); color: var(--green); }}
   .pill-red {{ background: var(--red-soft); color: var(--red); }}
   .pill-amber {{ background: var(--amber-soft); color: var(--amber); }}
   .pill-neutral {{ background: var(--surface-alt); color: var(--muted); }}
-  .main {{ flex: 1; min-width: 0; display: flex; flex-direction: column; }}
-  .topbar {{ background: color-mix(in srgb, var(--surface) 88%, transparent); backdrop-filter: blur(10px); border-bottom: 1px solid var(--border); padding: 0.72rem 1.4rem; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; position: sticky; top: 0; z-index: 15; }}
-  .crumbs {{ display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; font-size: 0.9rem; }}
-  .controls {{ display: flex; align-items: center; gap: 0.45rem; flex-wrap: wrap; }}
-  select, input[type="text"], input[type="number"] {{ background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 0.38rem 0.62rem; font-size: 0.84rem; transition: border-color 0.15s; }}
+  select, input[type="text"], input[type="number"] {{ background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 0.38rem 0.6rem; font-size: 0.84rem; }}
   select:focus, input:focus {{ outline: none; border-color: var(--accent); }}
-  .btn {{ background: var(--surface-alt); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 0.38rem 0.74rem; font-size: 0.82rem; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 0.35rem; transition: all 0.15s ease; }}
-  .btn:hover {{ border-color: var(--accent); color: var(--accent); transform: translateY(-1px); }}
+  .btn {{ background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 0.38rem 0.75rem; font-size: 0.82rem; font-weight: 500; cursor: pointer; transition: border-color 0.14s, color 0.14s; }}
+  .btn:hover {{ border-color: var(--accent); color: var(--accent); }}
   .btn-primary {{ background: var(--accent); color: #fff; border-color: var(--accent); }}
-  .btn-primary:hover {{ opacity: 0.92; color: #fff; }}
-  .content {{ padding: 1.35rem 1.55rem 3.2rem; max-width: 1220px; width: 100%; margin: 0 auto; }}
+  .btn-primary:hover {{ opacity: 0.9; color: #fff; }}
+  .content {{ padding: 1.6rem 2rem 3rem; max-width: 1040px; width: 100%; margin: 0 auto; }}
   .section {{ display: none; }}
-  .section.active {{ display: block; animation: fadeSlide 0.2s ease-out; }}
-  @keyframes fadeSlide {{ from {{ opacity: 0; transform: translateY(5px); }} to {{ opacity: 1; transform: translateY(0); }} }}
-  @keyframes drawerIn {{ from {{ transform: translateX(36px); opacity: 0; }} to {{ transform: translateX(0); opacity: 1; }} }}
-  .banner {{ border-radius: 14px; padding: 1.15rem 1.3rem; border: 1px solid var(--border); background: var(--surface); box-shadow: var(--shadow-sm); margin-bottom: 1.2rem; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 1.2rem; }}
-  .banner-promote {{ border-left: 5px solid var(--green-bright); background: linear-gradient(120deg, var(--surface) 60%, color-mix(in srgb, var(--green-soft) 45%, var(--surface))); }}
-  .banner-reject {{ border-left: 5px solid var(--red-bright); background: linear-gradient(120deg, var(--surface) 60%, color-mix(in srgb, var(--red-soft) 45%, var(--surface))); }}
-  .banner-inconclusive {{ border-left: 5px solid var(--amber-bright); background: linear-gradient(120deg, var(--surface) 60%, color-mix(in srgb, var(--amber-soft) 45%, var(--surface))); }}
-  .hero-metrics {{ display: flex; align-items: center; gap: 1rem; }}
-  .warn-bar {{ background: var(--amber-soft); color: var(--amber); border: 1px solid var(--amber); border-radius: 10px; padding: 0.65rem 1rem; font-weight: 600; font-size: 0.87rem; margin-bottom: 1rem; }}
-  .grid {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(215px, 1fr)); gap: 0.9rem; margin-bottom: 1.2rem; }}
-  .split-2 {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 1.1rem; margin-bottom: 1.2rem; }}
-  .card {{ background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 0.95rem 1.05rem; box-shadow: var(--shadow-sm); transition: transform 0.15s ease, border-color 0.15s ease; }}
-  .card:hover {{ border-color: color-mix(in srgb, var(--accent) 40%, var(--border)); }}
-  .card-label {{ font-size: 0.72rem; font-weight: 700; color: var(--soft); text-transform: uppercase; letter-spacing: 0.06em; }}
-  .card-value {{ font-size: 1.5rem; font-weight: 800; margin-top: 0.28rem; letter-spacing: -0.02em; }}
-  .card-sub {{ font-size: 0.81rem; color: var(--muted); margin-top: 0.3rem; line-height: 1.4; }}
-  .panel {{ background: var(--surface); border: 1px solid var(--border); border-radius: 13px; padding: 1.05rem 1.2rem; box-shadow: var(--shadow-sm); margin-bottom: 1.2rem; overflow-x: auto; }}
-  .panel h3 {{ margin: 0 0 0.8rem; font-size: 0.98rem; display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }}
-  .panel-sub {{ font-size: 0.78rem; color: var(--soft); font-weight: 500; }}
+  .section.active {{ display: block; animation: fadeIn 0.16s ease-out; }}
+  @keyframes fadeIn {{ from {{ opacity: 0; transform: translateY(3px); }} to {{ opacity: 1; transform: translateY(0); }} }}
+  .warn-bar {{ background: var(--amber-soft); color: var(--amber); border-radius: 9px; padding: 0.6rem 0.95rem; font-size: 0.85rem; font-weight: 600; margin-bottom: 1.1rem; }}
+  .hero {{ background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 1.25rem 1.4rem; margin-bottom: 1.15rem; display: flex; align-items: center; justify-content: space-between; gap: 1.25rem; flex-wrap: wrap; }}
+  .hero-promote {{ border-left: 4px solid var(--green-bright); }}
+  .hero-reject {{ border-left: 4px solid var(--red-bright); }}
+  .hero-inconclusive {{ border-left: 4px solid var(--amber-bright); }}
+  .kpi-row {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr)); gap: 0.85rem; margin-bottom: 1.15rem; }}
+  .card {{ background: var(--surface); border: 1px solid var(--border); border-radius: 11px; padding: 0.95rem 1.1rem; }}
+  .card-label {{ font-size: 0.72rem; font-weight: 600; color: var(--soft); text-transform: uppercase; letter-spacing: 0.05em; }}
+  .card-value {{ font-size: 1.45rem; font-weight: 700; margin-top: 0.25rem; letter-spacing: -0.02em; }}
+  .card-sub {{ font-size: 0.8rem; color: var(--soft); margin-top: 0.22rem; }}
+  .panel {{ background: var(--surface); border: 1px solid var(--border); border-radius: 11px; padding: 1.1rem 1.25rem; margin-bottom: 1.1rem; overflow-x: auto; }}
+  .panel-title {{ margin: 0 0 0.85rem; font-size: 0.95rem; font-weight: 600; display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; }}
+  .subtle {{ font-size: 0.78rem; color: var(--soft); font-weight: 400; }}
+  details {{ background: var(--surface); border: 1px solid var(--border); border-radius: 11px; margin-bottom: 1rem; }}
+  details summary {{ padding: 0.9rem 1.2rem; cursor: pointer; font-weight: 600; font-size: 0.93rem; list-style: none; display: flex; justify-content: space-between; align-items: center; }}
+  details summary::-webkit-details-marker {{ display: none; }}
+  details summary::after {{ content: "+"; color: var(--soft); font-weight: 700; }}
+  details[open] summary::after {{ content: "−"; }}
+  .details-body {{ padding: 0 1.2rem 1.15rem; border-top: 1px solid var(--border); padding-top: 1rem; overflow-x: auto; }}
   .toolbar {{ display: flex; flex-wrap: wrap; align-items: center; gap: 0.55rem; margin-bottom: 0.85rem; }}
   table {{ width: 100%; border-collapse: collapse; font-size: 0.85rem; }}
-  th, td {{ padding: 0.56rem 0.65rem; border-bottom: 1px solid var(--border); text-align: left; vertical-align: middle; }}
-  th {{ font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--soft); background: var(--surface-alt); user-select: none; white-space: nowrap; }}
+  th, td {{ padding: 0.54rem 0.6rem; border-bottom: 1px solid var(--border); text-align: left; vertical-align: middle; }}
+  th {{ font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--soft); font-weight: 600; white-space: nowrap; }}
   th.sortable {{ cursor: pointer; }}
   th.sortable:hover {{ color: var(--accent); }}
-  tr.clickable:hover {{ background: color-mix(in srgb, var(--accent-soft) 35%, var(--surface)); cursor: pointer; }}
-  code {{ font-family: var(--mono); background: var(--surface-alt); padding: 0.1rem 0.34rem; border-radius: 5px; font-size: 0.82em; }}
-  kbd {{ font-family: var(--mono); font-size: 0.7rem; background: var(--surface-alt); border: 1px solid var(--border); border-radius: 4px; padding: 0.06rem 0.32rem; color: var(--muted); }}
-  .check-list {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 0.6rem; }}
-  .check-item {{ display: flex; flex-direction: column; gap: 0.4rem; padding: 0.62rem 0.8rem; border: 1px solid var(--border); border-radius: 9px; background: var(--bg); font-size: 0.84rem; }}
-  .check-top {{ display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; width: 100%; }}
-  .meter {{ width: 100%; height: 6px; border-radius: 999px; background: var(--surface-alt); overflow: hidden; }}
-  .meter-fill {{ height: 100%; border-radius: 999px; transition: width 0.25s ease; }}
-  .wtl-bar {{ display: flex; height: 12px; border-radius: 999px; overflow: hidden; background: var(--surface-alt); border: 1px solid var(--border); }}
-  .wtl-win {{ background: var(--green-bright); }}
-  .wtl-tie {{ background: #94a3b8; }}
-  .wtl-loss {{ background: var(--red-bright); }}
-  .hm-grid {{ display: grid; gap: 6px; overflow-x: auto; padding-bottom: 0.25rem; }}
-  .hm-row {{ display: grid; gap: 6px; align-items: center; }}
-  .hm-cell {{ border-radius: 8px; padding: 0.42rem 0.55rem; text-align: center; font-size: 0.78rem; font-weight: 700; border: 1px solid var(--border); cursor: pointer; transition: transform 0.12s; }}
-  .hm-cell:hover {{ transform: scale(1.03); border-color: var(--accent); }}
-  .svg-tooltip {{ position: fixed; pointer-events: none; background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 9px; padding: 0.5rem 0.7rem; font-size: 0.78rem; box-shadow: var(--shadow-md); z-index: 60; display: none; max-width: 280px; line-height: 1.4; }}
-  .toast {{ position: fixed; bottom: 1.2rem; right: 1.2rem; background: var(--text); color: var(--bg); padding: 0.52rem 0.9rem; border-radius: 9px; font-size: 0.82rem; font-weight: 600; box-shadow: var(--shadow-md); opacity: 0; pointer-events: none; transition: opacity 0.18s; z-index: 70; }}
+  tr.clickable:hover {{ background: var(--surface-alt); cursor: pointer; }}
+  code {{ font-family: var(--mono); background: var(--surface-alt); padding: 0.1rem 0.3rem; border-radius: 4px; font-size: 0.82em; }}
+  .meter {{ width: 100%; height: 8px; border-radius: 999px; background: var(--surface-alt); overflow: hidden; }}
+  .meter-fill {{ height: 100%; border-radius: 999px; }}
+  .wtl-bar {{ display: flex; height: 10px; border-radius: 999px; overflow: hidden; background: var(--surface-alt); }}
+  .hm-grid {{ display: grid; gap: 5px; overflow-x: auto; }}
+  .hm-row {{ display: grid; gap: 5px; align-items: center; }}
+  .hm-cell {{ border-radius: 6px; padding: 0.36rem 0.5rem; text-align: center; font-size: 0.76rem; font-weight: 600; cursor: pointer; }}
+  .svg-tooltip {{ position: fixed; pointer-events: none; background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 0.45rem 0.65rem; font-size: 0.76rem; z-index: 60; display: none; max-width: 260px; box-shadow: 0 8px 20px rgba(0,0,0,0.12); }}
+  .toast {{ position: fixed; bottom: 1rem; right: 1rem; background: var(--text); color: var(--bg); padding: 0.45rem 0.85rem; border-radius: 8px; font-size: 0.8rem; opacity: 0; pointer-events: none; transition: opacity 0.16s; z-index: 70; }}
   .toast.show {{ opacity: 1; }}
-  .drawer-backdrop {{ position: fixed; inset: 0; background: rgba(2, 6, 23, 0.55); backdrop-filter: blur(3px); display: none; justify-content: flex-end; z-index: 40; }}
+  .drawer-backdrop {{ position: fixed; inset: 0; background: rgba(0, 0, 0, 0.35); display: none; justify-content: flex-end; z-index: 40; }}
   .drawer-backdrop.open {{ display: flex; }}
-  .drawer {{ width: min(560px, 95vw); background: var(--surface); height: 100%; overflow-y: auto; padding: 1.35rem; border-left: 1px solid var(--border); display: flex; flex-direction: column; gap: 1rem; box-shadow: var(--shadow-md); animation: drawerIn 0.18s ease-out; }}
-  .kv {{ display: grid; grid-template-columns: 165px 1fr; gap: 0.45rem 0.75rem; font-size: 0.84rem; }}
-  .kv-k {{ color: var(--soft); font-weight: 600; }}
-  @media (max-width: 880px) {{
+  .drawer {{ width: min(500px, 95vw); background: var(--surface); height: 100%; overflow-y: auto; padding: 1.35rem; border-left: 1px solid var(--border); display: flex; flex-direction: column; gap: 0.9rem; }}
+  .kv {{ display: grid; grid-template-columns: 145px 1fr; gap: 0.42rem 0.75rem; font-size: 0.84rem; }}
+  .kv-k {{ color: var(--soft); font-weight: 500; }}
+  @media (max-width: 820px) {{
     body {{ flex-direction: column; }}
-    .sidebar {{ width: 100%; height: auto; position: static; flex-direction: row; flex-wrap: wrap; border-right: 0; border-bottom: 1px solid var(--border); }}
+    .sidebar {{ width: 100%; height: auto; position: static; flex-direction: row; align-items: center; justify-content: space-between; padding: 0.75rem 1rem; border-right: 0; border-bottom: 1px solid var(--border); }}
     .nav-group {{ flex-direction: row; flex-wrap: wrap; }}
-    .banner {{ grid-template-columns: 1fr; }}
+    .side-foot {{ display: none; }}
+    .content {{ padding: 1rem; }}
   }}
   @media print {{
     .sidebar, .topbar, .toolbar, #run-drawer-backdrop, .svg-tooltip, .toast {{ display: none !important; }}
-    .section {{ display: block !important; page-break-inside: avoid; }}
-    .panel, .card, .banner {{ box-shadow: none !important; }}
+    .section {{ display: block !important; }}
   }}
 </style>
 </head>
 <body>
 <aside class="sidebar">
   <div class="brand">
-    <div class="brand-row">
-      <div class="brand-logo">F</div>
-      <div>
-        <div class="brand-title">Forge Navigator</div>
-        <div class="brand-sub" id="mode-label">Evaluation Workbench</div>
-      </div>
-    </div>
-    <button class="btn" id="theme-btn" title="Toggle light/dark theme (shortcut: d)">Theme</button>
-  </div>
-  <div id="exp-switcher-wrap" style="display:none;">
-    <div class="nav-label">Experiment</div>
-    <select id="exp-select" style="width:100%;"></select>
-  </div>
-  <div class="nav-group" role="navigation" aria-label="Primary sections">
-    <div class="nav-label">Navigate</div>
-    <button class="nav-btn active" data-tab="overview"><span>1. Overview</span><span class="pill pill-neutral" id="nav-verdict-pill">-</span></button>
-    <button class="nav-btn" data-tab="tasks"><span>2. Tasks &amp; Forest Plot</span><span class="pill pill-neutral" id="nav-tasks-pill">0</span></button>
-    <button class="nav-btn" data-tab="runs"><span>3. Runs Explorer</span><span class="pill pill-neutral" id="nav-runs-pill">0</span></button>
-    <button class="nav-btn" data-tab="trajectories"><span>4. Trajectories &amp; Failures</span><span class="pill pill-neutral" id="nav-fail-pill">0</span></button>
-    <button class="nav-btn" data-tab="compare"><span>5. Compare &amp; Power</span><span class="pill pill-neutral" id="nav-arms-pill">2</span></button>
-    <button class="nav-btn" data-tab="provenance"><span>6. Provenance &amp; Audit</span><span class="pill pill-neutral" id="nav-verify-pill">-</span></button>
-  </div>
-  <div class="card" style="margin-top:auto;padding:0.8rem;">
-    <div class="card-label">Shortcuts &amp; Workflow</div>
-    <div class="card-sub" style="margin-top:0.35rem;">
-      <div><kbd>1</kbd>&ndash;<kbd>6</kbd> switch tabs &bull; <kbd>/</kbd> search</div>
-      <div><kbd>d</kbd> toggle theme &bull; <kbd>Esc</kbd> close drawer</div>
-      <div style="margin-top:0.35rem;">Click any bar, heatmap cell, scatter dot, or table row to inspect details.</div>
+    <div class="brand-mark">F</div>
+    <div>
+      <div class="brand-title">Forge Navigator</div>
+      <div class="subtle" id="mode-label" style="font-size:0.7rem;">Report</div>
     </div>
   </div>
+  <nav class="nav-group" aria-label="Primary sections">
+    <button class="nav-btn active" data-tab="overview">1. Overview</button>
+    <button class="nav-btn" data-tab="tasks">2. Tasks</button>
+    <button class="nav-btn" data-tab="runs">3. Runs</button>
+    <button class="nav-btn" data-tab="lab">4. Lab &amp; Audit</button>
+  </nav>
+  <div class="side-foot">Keys: 1&ndash;4 · / search · d theme</div>
 </aside>
 
 <div class="main">
   <header class="topbar">
     <div class="crumbs">
       <strong id="hdr-exp">-</strong>
+      <select id="exp-select" style="display:none;"></select>
       <span class="pill pill-neutral" id="hdr-phase">-</span>
-      <span class="pill pill-neutral" id="hdr-model">-</span>
-      <span style="color:var(--soft);" id="hdr-view">Overview</span>
+      <span class="subtle" id="hdr-model">-</span>
     </div>
     <div class="controls">
-      <label style="font-size:0.8rem;color:var(--soft);">Base <select id="base-cond"></select></label>
-      <label style="font-size:0.8rem;color:var(--soft);">Treat <select id="treat-cond"></select></label>
-      <button class="btn" id="jump-failures-btn">View Failures</button>
-      <button class="btn" id="copy-json-btn">Copy JSON</button>
+      <span id="cond-wrap" style="display:none;gap:0.35rem;align-items:center;">
+        <select id="base-cond" title="Baseline condition"></select>
+        <span class="subtle">vs</span>
+        <select id="treat-cond" title="Treatment condition"></select>
+      </span>
+      <button class="btn" id="theme-btn">Dark</button>
     </div>
   </header>
 
@@ -486,45 +456,43 @@ def render_ui_shell(payload: dict[str, object]) -> str:
     <div id="phase-warn" class="warn-bar" style="display:none;"></div>
 
     <section id="tab-overview" class="section active">
-      <div class="banner" id="verdict-banner"></div>
-      <div class="grid" id="kpi-grid"></div>
-      <div class="split-2">
-        <div class="panel">
-          <h3><span>Arm Pass-Rate Comparison</span><span class="panel-sub" id="arms-summary-sub">All planned arms</span></h3>
-          <div id="arm-bars"></div>
-        </div>
-        <div class="panel">
-          <h3><span>Paired Task Outcome Balance</span><span class="panel-sub" id="wtl-sub">Skill vs Baseline</span></h3>
-          <div id="wtl-panel"></div>
-        </div>
+      <div class="hero" id="verdict-banner"></div>
+      <div class="kpi-row" id="kpi-grid"></div>
+      <div class="panel">
+        <div class="panel-title"><span>Pass Rate by Condition</span><span class="subtle" id="arms-sub"></span></div>
+        <div id="arm-bars"></div>
+        <div id="wtl-panel" style="margin-top:0.9rem;"></div>
       </div>
       <div class="panel">
-        <h3><span>Guardrails &amp; Experiment Health</span><span class="panel-sub">Observed values vs rule thresholds</span></h3>
-        <div class="check-list" id="guardrail-list"></div>
+        <div class="panel-title"><span>Guardrails</span><span class="subtle">Rule safety checks</span></div>
+        <div id="guardrail-list" style="display:flex;flex-wrap:wrap;gap:0.45rem;"></div>
       </div>
-      <div class="panel">
-        <h3><span>Family Breakdown</span><span class="panel-sub">Click a family row to inspect its tasks</span></h3>
-        <table id="family-table"></table>
-      </div>
+      <details>
+        <summary>Statistical &amp; Family Details</summary>
+        <div class="details-body">
+          <div id="deep-stats-grid" style="margin-bottom:0.9rem;font-size:0.84rem;color:var(--muted);"></div>
+          <table id="family-table"></table>
+        </div>
+      </details>
     </section>
 
     <section id="tab-tasks" class="section">
       <div class="panel">
-        <h3><span>Per-Task Pass-Rate Effect Forest Plot</span><span class="panel-sub">Hover for metrics &bull; Click a row to filter Runs</span></h3>
+        <div class="panel-title"><span>Task Effect Forest Plot</span><span class="subtle">Hover for details · Click a bar to inspect runs</span></div>
         <div id="forest-wrap"></div>
       </div>
-      <div class="panel">
-        <h3><span>Task &times; Condition Pass-Rate Matrix</span><span class="panel-sub">Click any cell to open matching runs</span></h3>
-        <div id="task-heatmap"></div>
-      </div>
+      <details open>
+        <summary>Task &times; Condition Matrix</summary>
+        <div class="details-body" id="task-heatmap"></div>
+      </details>
       <div class="panel">
         <div class="toolbar">
           <input type="text" id="task-search" placeholder="Search task_id... (/)"/>
           <select id="task-family-filter"><option value="">All families</option></select>
           <select id="task-sort">
-            <option value="delta_desc">Sort: Delta (high to low)</option>
-            <option value="delta_asc">Sort: Delta (low to high)</option>
-            <option value="name">Sort: Task ID</option>
+            <option value="delta_desc">Delta (high to low)</option>
+            <option value="delta_asc">Delta (low to high)</option>
+            <option value="name">Task ID</option>
           </select>
         </div>
         <table id="tasks-table"></table>
@@ -534,7 +502,7 @@ def render_ui_shell(payload: dict[str, object]) -> str:
     <section id="tab-runs" class="section">
       <div class="panel">
         <div class="toolbar">
-          <input type="text" id="run-search" placeholder="Filter by task or run_id... (/)"/>
+          <input type="text" id="run-search" placeholder="Filter task or run_id... (/)"/>
           <select id="run-cond-filter"><option value="">All conditions</option></select>
           <select id="run-status-filter">
             <option value="">All statuses</option>
@@ -547,71 +515,53 @@ def render_ui_shell(payload: dict[str, object]) -> str:
             <option value="infra_error">infra_error</option>
             <option value="pending">pending</option>
           </select>
-          <label style="font-size:0.84rem;display:inline-flex;align-items:center;gap:0.3rem;">
-            <input type="checkbox" id="run-tamper-only"/> Tamper only
-          </label>
           <button class="btn" id="run-clear-btn">Reset</button>
-          <button class="btn" id="run-export-btn">Export Filtered CSV</button>
-          <span id="run-count-label" style="font-size:0.82rem;color:var(--soft);margin-left:auto;"></span>
+          <button class="btn" id="run-export-btn">Export CSV</button>
+          <span class="subtle" id="run-count-label" style="margin-left:auto;"></span>
         </div>
         <table id="runs-table"></table>
       </div>
     </section>
 
-    <section id="tab-trajectories" class="section">
-      <div class="split-2">
-        <div class="panel">
-          <h3><span>Failure Taxonomy Chart</span><span class="panel-sub">Click a bar to filter failed runs</span></h3>
-          <div id="failure-bars"></div>
+    <section id="tab-lab" class="section">
+      <details open>
+        <summary>Compare Arms &amp; Power Curve</summary>
+        <div class="details-body">
+          <div class="toolbar">
+            <label class="subtle">Arm A <select id="cmp-a"></select></label>
+            <label class="subtle">Arm B <select id="cmp-b"></select></label>
+            <button class="btn btn-primary" id="cmp-run-btn">Compare</button>
+          </div>
+          <div id="compare-output" style="margin-bottom:1.1rem;"></div>
+          <div class="toolbar" style="padding-top:0.8rem;border-top:1px solid var(--border);">
+            <label class="subtle">Tasks <input type="number" id="pwr-tasks" value="15" min="1" max="200" style="width:66px;"/></label>
+            <label class="subtle">Trials <input type="number" id="pwr-trials" value="5" min="1" max="50" style="width:60px;"/></label>
+            <label class="subtle">Effect pp <input type="number" id="pwr-effect" value="15" min="0" max="100" style="width:66px;"/></label>
+            <label class="subtle">Min pp <input type="number" id="pwr-min" value="3" min="0" max="100" step="0.5" style="width:64px;"/></label>
+            <button class="btn btn-primary" id="pwr-run-btn">Simulate</button>
+          </div>
+          <div id="power-output"></div>
+          <div id="power-curve-wrap" style="margin-top:0.75rem;"></div>
         </div>
-        <div class="panel">
-          <h3><span>Latency vs Token Spend Scatter</span><span class="panel-sub">Click any dot to inspect that run</span></h3>
-          <div id="scatter-wrap"></div>
-        </div>
-      </div>
-      <div class="panel">
-        <h3>Behavioral Trajectory Discipline by Condition</h3>
-        <table id="traj-table"></table>
-      </div>
-    </section>
+      </details>
 
-    <section id="tab-compare" class="section">
-      <div class="panel">
-        <h3><span>Pairwise Arm Comparison</span><span class="panel-sub" id="cmp-mode-sub">Works offline &amp; live</span></h3>
-        <div class="toolbar" id="compare-controls">
-          <label style="font-size:0.84rem;">Arm A <select id="cmp-a"></select></label>
-          <label style="font-size:0.84rem;">Arm B <select id="cmp-b"></select></label>
-          <button class="btn btn-primary" id="cmp-run-btn">Compare Arms</button>
+      <details>
+        <summary>Trajectories, Failure Taxonomy &amp; Latency Scatter</summary>
+        <div class="details-body">
+          <div id="failure-bars" style="margin-bottom:1rem;"></div>
+          <div id="scatter-wrap" style="margin-bottom:1rem;"></div>
+          <table id="traj-table"></table>
         </div>
-        <div id="compare-output"></div>
-      </div>
-      <div class="panel">
-        <h3><span>Power &amp; Sample-Size Simulator</span><span class="panel-sub" id="pwr-mode-sub">Design curve across task counts</span></h3>
-        <div class="toolbar" id="power-controls">
-          <label style="font-size:0.82rem;">Tasks <input type="number" id="pwr-tasks" value="15" min="1" max="200" style="width:72px;"/></label>
-          <label style="font-size:0.82rem;">Trials/cond <input type="number" id="pwr-trials" value="5" min="1" max="50" style="width:68px;"/></label>
-          <label style="font-size:0.82rem;">Assumed Effect (pp) <input type="number" id="pwr-effect" value="15" min="0" max="100" step="1" style="width:72px;"/></label>
-          <label style="font-size:0.82rem;">Min Effect (pp) <input type="number" id="pwr-min" value="3" min="0" max="100" step="0.5" style="width:72px;"/></label>
-          <button class="btn btn-primary" id="pwr-run-btn">Simulate Power</button>
-        </div>
-        <div id="power-output"></div>
-        <div id="power-curve-wrap" style="margin-top:0.9rem;"></div>
-      </div>
-    </section>
+      </details>
 
-    <section id="tab-provenance" class="section">
-      <div class="panel">
-        <h3>Reproducibility &amp; Audit Checks</h3>
-        <div class="check-list" id="verify-list"></div>
-      </div>
-      <div class="panel">
-        <h3><span>Cryptographic Hashes</span><span class="panel-sub">Click any hash to copy</span></h3>
-        <div id="hash-table"></div>
-      </div>
-      <div class="panel">
-        <h3><span>Freeze History</span><span class="panel-sub" id="freeze-count-sub">0 freezes</span></h3>
-        <div id="freeze-table"></div>
-      </div>
+      <details>
+        <summary>Provenance, Integrity Verification &amp; Freeze History</summary>
+        <div class="details-body">
+          <div id="verify-list" style="display:flex;flex-wrap:wrap;gap:0.45rem;margin-bottom:1rem;"></div>
+          <div id="hash-table" style="margin-bottom:1rem;"></div>
+          <div id="freeze-table"></div>
+        </div>
+      </details>
     </section>
   </main>
 </div>
@@ -619,7 +569,7 @@ def render_ui_shell(payload: dict[str, object]) -> str:
 <div class="drawer-backdrop" id="run-drawer-backdrop">
   <div class="drawer" role="dialog" aria-label="Run details">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;">
-      <h3 style="margin:0;" id="drawer-title">Run Details</h3>
+      <strong id="drawer-title" style="font-size:0.98rem;">Run Details</strong>
       <div style="display:flex;gap:0.4rem;">
         <button class="btn" id="drawer-copy-btn">Copy JSON</button>
         <button class="btn" id="drawer-close-btn">Close</button>
@@ -639,7 +589,7 @@ def render_ui_shell(payload: dict[str, object]) -> str:
   let activeDrawerRun = null;
   let runSort = {{ col: "pos", dir: "asc" }};
   let taskHeaderSort = null;
-  const TAB_ORDER = ["overview", "tasks", "runs", "trajectories", "compare", "provenance"];
+  const TAB_ORDER = ["overview", "tasks", "runs", "lab"];
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}}[c]));
   const fmt = (v, suffix = "") => v === null || v === undefined ? "n/a" : (typeof v === "number" && !Number.isInteger(v) ? v.toFixed(2) : String(v)) + suffix;
   const pill = (text, kind = "neutral") => `<span class="pill pill-${{kind}}">${{esc(text)}}</span>`;
@@ -655,96 +605,54 @@ def render_ui_shell(payload: dict[str, object]) -> str:
     toastEl.textContent = msg;
     toastEl.classList.add("show");
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => toastEl.classList.remove("show"), 1600);
+    toastTimer = setTimeout(() => toastEl.classList.remove("show"), 1400);
   }}
 
-  // SVG hover tooltip helper
   const tipEl = document.getElementById("svg-tooltip");
   function bindTooltips(container) {{
     container.querySelectorAll("[data-tip]").forEach((el) => {{
-      el.onmouseenter = (e) => {{
-        tipEl.innerHTML = el.dataset.tip;
-        tipEl.style.display = "block";
-        moveTip(e);
-      }};
+      el.onmouseenter = (e) => {{ tipEl.innerHTML = el.dataset.tip; tipEl.style.display = "block"; moveTip(e); }};
       el.onmousemove = moveTip;
       el.onmouseleave = () => {{ tipEl.style.display = "none"; }};
     }});
   }}
   function moveTip(e) {{
-    const x = Math.min(window.innerWidth - 295, e.clientX + 14);
-    const y = Math.min(window.innerHeight - 120, e.clientY + 14);
-    tipEl.style.left = x + "px";
-    tipEl.style.top = y + "px";
+    tipEl.style.left = Math.min(window.innerWidth - 275, e.clientX + 12) + "px";
+    tipEl.style.top = Math.min(window.innerHeight - 100, e.clientY + 12) + "px";
   }}
 
-  // Theme toggle
-  const savedTheme = localStorage.getItem("forge-theme") || "light";
-  document.documentElement.setAttribute("data-theme", savedTheme);
-  function toggleTheme() {{
-    const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
-    document.documentElement.setAttribute("data-theme", next);
-    localStorage.setItem("forge-theme", next);
-    showToast(`Theme: ${{next}}`);
+  const themeBtn = document.getElementById("theme-btn");
+  function applyTheme(t) {{
+    document.documentElement.setAttribute("data-theme", t);
+    localStorage.setItem("forge-theme", t);
+    themeBtn.textContent = t === "dark" ? "Light" : "Dark";
   }}
-  document.getElementById("theme-btn").onclick = toggleTheme;
+  applyTheme(localStorage.getItem("forge-theme") || "light");
+  themeBtn.onclick = () => applyTheme(document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark");
 
-  // Tab navigation
-  const TAB_TITLES = {{
-    overview: "Overview",
-    tasks: "Tasks & Forest Plot",
-    runs: "Runs Explorer",
-    trajectories: "Trajectories & Failures",
-    compare: "Compare & Power",
-    provenance: "Provenance & Audit"
-  }};
   function switchTab(tab) {{
     activeTab = tab;
     document.querySelectorAll(".nav-btn").forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
     document.querySelectorAll(".section").forEach((s) => s.classList.toggle("active", s.id === "tab-" + tab));
-    document.getElementById("hdr-view").textContent = TAB_TITLES[tab] || tab;
     tipEl.style.display = "none";
   }}
   document.querySelectorAll(".nav-btn").forEach((b) => b.onclick = () => switchTab(b.dataset.tab));
 
-  document.getElementById("jump-failures-btn").onclick = () => {{
-    document.getElementById("run-status-filter").value = "failed";
-    renderRuns();
-    switchTab("runs");
-  }};
-  document.getElementById("copy-json-btn").onclick = async () => {{
-    try {{
-      await navigator.clipboard.writeText(JSON.stringify(STATE.report || STATE, null, 2));
-      showToast("Copied report JSON");
-    }} catch (_) {{}}
-  }};
-
-  // Drawer
   const backdrop = document.getElementById("run-drawer-backdrop");
   document.getElementById("drawer-close-btn").onclick = () => backdrop.classList.remove("open");
   backdrop.onclick = (e) => {{ if (e.target === backdrop) backdrop.classList.remove("open"); }};
   document.getElementById("drawer-copy-btn").onclick = async () => {{
     if (!activeDrawerRun) return;
-    try {{
-      await navigator.clipboard.writeText(JSON.stringify(activeDrawerRun, null, 2));
-      showToast("Copied run JSON");
-    }} catch (_) {{}}
+    try {{ await navigator.clipboard.writeText(JSON.stringify(activeDrawerRun, null, 2)); showToast("Copied JSON"); }} catch (_) {{}}
   }};
 
-  // Keyboard shortcuts
   document.addEventListener("keydown", (e) => {{
     const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : "";
-    if (e.key === "Escape") {{
-      backdrop.classList.remove("open");
-      tipEl.style.display = "none";
-      return;
-    }}
+    if (e.key === "Escape") {{ backdrop.classList.remove("open"); tipEl.style.display = "none"; return; }}
     if (tag === "input" || tag === "select" || tag === "textarea") return;
-    if (e.key >= "1" && e.key <= "6") {{
-      switchTab(TAB_ORDER[Number(e.key) - 1]);
-    }} else if (e.key === "d") {{
-      toggleTheme();
-    }} else if (e.key === "/") {{
+    if (e.key >= "1" && e.key <= "4") switchTab(TAB_ORDER[Number(e.key) - 1]);
+    else if (e.key === "d") themeBtn.click();
+    else if (e.key === "/") {{
       e.preventDefault();
       if (activeTab === "tasks") document.getElementById("task-search").focus();
       else {{ switchTab("runs"); document.getElementById("run-search").focus(); }}
@@ -756,37 +664,30 @@ def render_ui_shell(payload: dict[str, object]) -> str:
     document.getElementById("drawer-title").textContent = `${{run.task_id}} (${{run.condition}} #${{run.trial}})`;
     const sub = run.subtests_total !== null ? `${{run.subtests_passed}}/${{run.subtests_total}}` : "n/a";
     const churn = run.lines_added !== null ? `+${{run.lines_added}} / -${{run.lines_deleted}} (${{run.files_modified}} files)` : "n/a";
-    let tokenBarHtml = "n/a";
+    let tokenHtml = "n/a";
     if (run.tokens !== null) {{
       const inp = run.input_tokens || 0;
       const cac = Math.min(inp, run.cached_input_tokens || 0);
-      const uncached = Math.max(0, inp - cac);
+      const unc = Math.max(0, inp - cac);
       const out = run.output_tokens || 0;
-      const sum = Math.max(1, uncached + cac + out);
-      tokenBarHtml = `
-        <div>${{run.tokens.toLocaleString()}} (${{inp}} in / ${{cac}} cached / ${{out}} out)</div>
-        <div class="wtl-bar" style="margin-top:0.35rem;height:8px;">
-          <div style="width:${{(uncached / sum * 100).toFixed(1)}}%;background:var(--accent);" title="Uncached input"></div>
-          <div style="width:${{(cac / sum * 100).toFixed(1)}}%;background:var(--green-bright);" title="Cached input"></div>
-          <div style="width:${{(out / sum * 100).toFixed(1)}}%;background:var(--amber-bright);" title="Output"></div>
-        </div>`;
+      const sum = Math.max(1, unc + cac + out);
+      tokenHtml = `<div>${{run.tokens.toLocaleString()}} (${{inp}} in / ${{cac}} cached / ${{out}} out)</div>` +
+        `<div class="wtl-bar" style="margin-top:0.3rem;height:6px;">` +
+        `<div style="width:${{(unc / sum * 100).toFixed(1)}}%;background:var(--accent);"></div>` +
+        `<div style="width:${{(cac / sum * 100).toFixed(1)}}%;background:var(--green-bright);"></div>` +
+        `<div style="width:${{(out / sum * 100).toFixed(1)}}%;background:var(--amber-bright);"></div></div>`;
     }}
     const rows = [
       ["Run ID", `<code>${{esc(run.run_id || "pending")}}</code>`],
       ["Status", pill(run.status, run.status === "passed" ? "green" : (run.status === "regressed" || run.status === "failed" ? "red" : "amber"))],
-      ["Failure Category", run.failure_category ? pill(run.failure_category, "amber") : "none"],
-      ["Task / Family", `<code>${{esc(run.task_id)}}</code> &bull; ${{esc(run.family)}}`],
-      ["Condition / Trial", `<code>${{esc(run.condition)}}</code> &bull; trial ${{run.trial}} (attempts=${{run.attempts}})`],
+      ["Category", run.failure_category ? pill(run.failure_category, "amber") : "clean"],
       ["Subtests", sub],
-      ["Regression Suite", run.regression_status ? pill(run.regression_status, run.regression_status === "passed" ? "green" : "red") : "not configured"],
-      ["Tamper Detected", run.tamper_detected ? pill("YES: " + run.protected_paths_modified, "red") : pill("clean", "green")],
-      ["Patch Churn", churn],
-      ["Patch SHA-256", run.patch_sha256 ? `<code>${{esc(run.patch_sha256)}}</code>` : "n/a"],
-      ["Tokens Breakdown", tokenBarHtml],
-      ["Wall Time / Cmds", `${{fmt(run.wall_seconds, "s")}} &bull; ${{fmt(run.command_count)}} cmds`],
-      ["Trajectory", run.turns_count !== null ? `turns=${{run.turns_count}}, cmds_before_edit=${{run.commands_before_first_edit}}, verify_after_edit=${{run.verify_after_last_edit}}` : "unparsed / cmd"],
-      ["Tool Mix", run.tool_calls_json ? `<code>${{esc(run.tool_calls_json)}}</code>` : "n/a"],
-      ["Snapshot Tree", run.snapshot_tree_sha ? `<code>${{esc(run.snapshot_tree_sha)}}</code>` : "n/a"]
+      ["Regression", run.regression_status ? pill(run.regression_status, run.regression_status === "passed" ? "green" : "red") : "n/a"],
+      ["Tamper", run.tamper_detected ? pill("YES", "red") : pill("clean", "green")],
+      ["Patch", churn],
+      ["Tokens", tokenHtml],
+      ["Wall / Cmds", `${{fmt(run.wall_seconds, "s")}} · ${{fmt(run.command_count)}} cmds`],
+      ["Trajectory", run.turns_count !== null ? `turns=${{run.turns_count}}, before_edit=${{run.commands_before_first_edit}}, verify_end=${{run.verify_after_last_edit}}` : "n/a"]
     ];
     const logsBlock = (STATE.mode === "live" && run.run_id)
       ? `<div style="margin-top:0.75rem;"><button class="btn" id="load-logs-btn">Load Run Logs</button><div id="drawer-logs" style="margin-top:0.5rem;"></div></div>`
@@ -795,79 +696,17 @@ def render_ui_shell(payload: dict[str, object]) -> str:
     if (STATE.mode === "live" && run.run_id) {{
       document.getElementById("load-logs-btn").onclick = async () => {{
         const logsEl = document.getElementById("drawer-logs");
-        logsEl.textContent = "Loading logs...";
+        logsEl.textContent = "Loading...";
         const res = await fetch("/api/run-logs?" + new URLSearchParams({{ id: run.run_id }}).toString());
         const data = await res.json();
-        if (!res.ok) {{ logsEl.innerHTML = pill(data.error || "Failed to load logs", "red"); return; }}
+        if (!res.ok) {{ logsEl.innerHTML = pill(data.error || "Failed", "red"); return; }}
         const entries = Object.entries(data.logs || {{}}).filter(([, v]) => v !== null);
-        if (!entries.length) {{ logsEl.innerHTML = `<p style="color:var(--soft);font-size:0.84rem;">Log files are no longer present on disk.</p>`; return; }}
-        logsEl.innerHTML = entries.map(([name, text]) => `<div style="margin-top:0.5rem;"><strong><code>${{esc(name)}}</code></strong><pre style="background:var(--surface-alt);padding:0.6rem;border-radius:7px;overflow:auto;max-height:200px;font-size:0.76rem;white-space:pre-wrap;">${{esc(text || "(empty)")}}</pre></div>`).join("");
+        logsEl.innerHTML = entries.length
+          ? entries.map(([name, text]) => `<div style="margin-top:0.5rem;"><code>${{esc(name)}}</code><pre style="background:var(--surface-alt);padding:0.55rem;border-radius:6px;overflow:auto;max-height:180px;font-size:0.75rem;white-space:pre-wrap;">${{esc(text || "(empty)")}}</pre></div>`).join("")
+          : `<p class="subtle">Log files removed.</p>`;
       }};
     }}
     backdrop.classList.add("open");
-  }}
-
-  function renderAll() {{
-    const exp = STATE.experiment;
-    const rep = STATE.report;
-    document.getElementById("mode-label").textContent = STATE.mode === "live" ? `Live DB: ${{STATE.db_name}}` : `Static Report: ${{STATE.db_name}}`;
-    document.getElementById("hdr-exp").textContent = exp.experiment_id;
-    document.getElementById("hdr-phase").textContent = exp.phase.toUpperCase();
-    document.getElementById("hdr-phase").className = "pill " + (exp.phase === "final" ? "pill-green" : "pill-amber");
-    document.getElementById("hdr-model").textContent = `${{exp.agent_name}}${{exp.model ? " / " + exp.model : ""}}`;
-
-    const warnEl = document.getElementById("phase-warn");
-    if (rep && rep.phase_warning) {{
-      warnEl.textContent = rep.phase_warning;
-      warnEl.style.display = "block";
-    }} else {{
-      warnEl.style.display = "none";
-    }}
-
-    const expWrap = document.getElementById("exp-switcher-wrap");
-    const expSelect = document.getElementById("exp-select");
-    if (STATE.mode === "live" && STATE.available_experiments.length > 0) {{
-      expWrap.style.display = "block";
-      expSelect.innerHTML = STATE.available_experiments.map((e) =>
-        `<option value="${{esc(e.experiment_id)}}"${{e.experiment_id === exp.experiment_id ? " selected" : ""}}>${{esc(e.experiment_id)}} (${{e.completed_runs}}/${{e.planned_runs}})</option>`
-      ).join("");
-    }} else {{
-      expWrap.style.display = "none";
-    }}
-
-    const condOpts = exp.conditions.map((c) => `<option value="${{esc(c)}}">${{esc(c)}}</option>`).join("");
-    document.getElementById("base-cond").innerHTML = condOpts;
-    document.getElementById("treat-cond").innerHTML = condOpts;
-    document.getElementById("base-cond").value = exp.baseline_condition;
-    document.getElementById("treat-cond").value = exp.treatment_condition;
-    document.getElementById("cmp-a").innerHTML = condOpts;
-    document.getElementById("cmp-b").innerHTML = condOpts;
-    document.getElementById("cmp-a").value = exp.baseline_condition;
-    document.getElementById("cmp-b").value = exp.treatment_condition;
-    document.getElementById("run-cond-filter").innerHTML = `<option value="">All conditions</option>` + condOpts;
-
-    const verdict = rep ? rep.verdict : "SINGLE-ARM";
-    const vKind = verdict === "PROMOTE" ? "green" : (verdict === "REJECT" ? "red" : "amber");
-    const vp = document.getElementById("nav-verdict-pill");
-    vp.textContent = verdict;
-    vp.className = "pill pill-" + vKind;
-    document.getElementById("nav-tasks-pill").textContent = rep ? rep.n_tasks : 0;
-    document.getElementById("nav-runs-pill").textContent = STATE.runs.length;
-    const failCount = STATE.runs.filter((r) => r.status !== "passed" && r.status !== "pending").length;
-    const fp = document.getElementById("nav-fail-pill");
-    fp.textContent = failCount;
-    fp.className = "pill " + (failCount ? "pill-amber" : "pill-green");
-    document.getElementById("nav-arms-pill").textContent = exp.conditions.length;
-    const vfy = document.getElementById("nav-verify-pill");
-    vfy.textContent = STATE.verification.ok ? "PASS" : "CHECK";
-    vfy.className = "pill " + (STATE.verification.ok ? "pill-green" : "pill-red");
-
-    renderOverview();
-    renderTasks();
-    renderRuns();
-    renderTrajectories();
-    renderProvenance();
-    renderCompareAndPowerInitial();
   }}
 
   function computeConditionSummary() {{
@@ -884,177 +723,154 @@ def render_ui_shell(payload: dict[str, object]) -> str:
     return byCond;
   }}
 
+  function renderAll() {{
+    const exp = STATE.experiment;
+    const rep = STATE.report;
+    document.getElementById("mode-label").textContent = STATE.mode === "live" ? "Live UI" : "Static Report";
+    document.getElementById("hdr-exp").textContent = exp.experiment_id;
+    document.getElementById("hdr-phase").textContent = exp.phase.toUpperCase();
+    document.getElementById("hdr-phase").className = "pill " + (exp.phase === "final" ? "pill-green" : "pill-amber");
+    document.getElementById("hdr-model").textContent = `${{exp.agent_name}}${{exp.model ? " · " + exp.model : ""}}`;
+
+    const warnEl = document.getElementById("phase-warn");
+    warnEl.textContent = rep && rep.phase_warning ? rep.phase_warning : "";
+    warnEl.style.display = rep && rep.phase_warning ? "block" : "none";
+
+    const expSel = document.getElementById("exp-select");
+    if (STATE.mode === "live" && STATE.available_experiments.length > 1) {{
+      expSel.style.display = "inline-block";
+      expSel.innerHTML = STATE.available_experiments.map((e) =>
+        `<option value="${{esc(e.experiment_id)}}"${{e.experiment_id === exp.experiment_id ? " selected" : ""}}>${{esc(e.experiment_id)}}</option>`
+      ).join("");
+    }} else {{
+      expSel.style.display = "none";
+    }}
+
+    const condOpts = exp.conditions.map((c) => `<option value="${{esc(c)}}">${{esc(c)}}</option>`).join("");
+    document.getElementById("cond-wrap").style.display = exp.conditions.length > 2 ? "inline-flex" : "none";
+    document.getElementById("base-cond").innerHTML = condOpts;
+    document.getElementById("treat-cond").innerHTML = condOpts;
+    document.getElementById("base-cond").value = exp.baseline_condition;
+    document.getElementById("treat-cond").value = exp.treatment_condition;
+    document.getElementById("cmp-a").innerHTML = condOpts;
+    document.getElementById("cmp-b").innerHTML = condOpts;
+    document.getElementById("cmp-a").value = exp.baseline_condition;
+    document.getElementById("cmp-b").value = exp.treatment_condition;
+    document.getElementById("run-cond-filter").innerHTML = `<option value="">All conditions</option>` + condOpts;
+
+    renderOverview();
+    renderTasks();
+    renderRuns();
+    renderLab();
+  }}
+
   function renderOverview() {{
     const rep = STATE.report;
     const banner = document.getElementById("verdict-banner");
     const kpi = document.getElementById("kpi-grid");
-    const gList = document.getElementById("guardrail-list");
-    const fTable = document.getElementById("family-table");
     const armBars = document.getElementById("arm-bars");
     const wtlPanel = document.getElementById("wtl-panel");
+    const gList = document.getElementById("guardrail-list");
+    const deepEl = document.getElementById("deep-stats-grid");
+    const fTable = document.getElementById("family-table");
 
-    // Arm pass-rate chart (works even for single-arm)
     const byCond = computeConditionSummary();
+    document.getElementById("arms-sub").textContent = `${{STATE.runs.length}} planned runs`;
     armBars.innerHTML = Object.entries(byCond).map(([cond, d]) => {{
       const pct = d.total ? (d.passed / d.total * 100) : 0;
       const medTok = medianOf(d.tokens);
-      const medWall = medianOf(d.wall);
-      const col = cond === STATE.experiment.treatment_condition ? "var(--green-bright)" : (cond === STATE.experiment.baseline_condition ? "var(--soft)" : "var(--accent)");
-      return `
-        <div style="margin-bottom:0.7rem;">
-          <div style="display:flex;justify-content:space-between;font-size:0.84rem;margin-bottom:0.22rem;">
-            <span><code>${{esc(cond)}}</code> &mdash; <strong>${{pct.toFixed(1)}}%</strong> (${{d.passed}}/${{d.total}})</span>
-            <span style="color:var(--soft);">${{medTok !== null ? Math.round(medTok) + " tok" : "tok n/a"}} &bull; ${{medWall !== null ? medWall.toFixed(2) + "s" : "s n/a"}}</span>
-          </div>
-          <div class="meter" style="height:9px;"><div class="meter-fill" style="width:${{pct.toFixed(1)}}%;background:${{col}};"></div></div>
-        </div>`;
+      const col = cond === STATE.experiment.treatment_condition ? "var(--green-bright)" : "var(--soft)";
+      return `<div style="margin-bottom:0.55rem;">` +
+        `<div style="display:flex;justify-content:space-between;font-size:0.84rem;margin-bottom:0.2rem;">` +
+        `<span><code>${{esc(cond)}}</code> · <strong>${{pct.toFixed(1)}}%</strong> <span class="subtle">(${{d.passed}}/${{d.total}})</span></span>` +
+        `<span class="subtle">${{medTok !== null ? Math.round(medTok) + " tok" : ""}}</span></div>` +
+        `<div class="meter"><div class="meter-fill" style="width:${{pct.toFixed(1)}}%;background:${{col}};"></div></div></div>`;
     }}).join("");
 
     if (!rep) {{
-      banner.className = "banner";
-      banner.innerHTML = `<div><strong>Single-arm experiment</strong> &mdash; select two distinct conditions to compute comparative statistics.</div><div></div>`;
-      kpi.innerHTML = ""; gList.innerHTML = ""; fTable.innerHTML = ""; wtlPanel.innerHTML = `<p style="color:var(--soft);font-size:0.84rem;">Requires baseline &amp; treatment arms.</p>`;
+      banner.className = "hero";
+      banner.innerHTML = `<div><strong>Single-arm run</strong><div class="subtle">No comparison baseline selected.</div></div>`;
+      kpi.innerHTML = ""; wtlPanel.innerHTML = ""; gList.innerHTML = ""; deepEl.innerHTML = ""; fTable.innerHTML = "";
       return;
     }}
-    const vKind = rep.verdict === "PROMOTE" ? "green" : (rep.verdict === "REJECT" ? "red" : "amber");
-    banner.className = "banner " + (rep.verdict === "PROMOTE" ? "banner-promote" : (rep.verdict === "REJECT" ? "banner-reject" : "banner-inconclusive"));
 
-    // Radial SVG gauge for treatment vs baseline pass rate
-    const bSummary = byCond[STATE.experiment.baseline_condition] || {{ passed: 0, total: 0 }};
-    const tSummary = byCond[STATE.experiment.treatment_condition] || {{ passed: 0, total: 0 }};
-    const tRate = tSummary.total ? (tSummary.passed / tSummary.total) : 0;
-    const bRate = bSummary.total ? (bSummary.passed / bSummary.total) : 0;
-    const rad = 32, circ = 2 * Math.PI * rad;
-    const tDash = (tRate * circ).toFixed(1), bDash = (bRate * circ).toFixed(1);
-    const ringColor = rep.verdict === "PROMOTE" ? "var(--green-bright)" : (rep.verdict === "REJECT" ? "var(--red-bright)" : "var(--amber-bright)");
-    const ciMin = -50, ciMax = 100;
-    const clampPct = (v) => Math.max(0, Math.min(100, ((v - ciMin) / (ciMax - ciMin)) * 100));
-    const zeroPos = clampPct(0), threshPos = clampPct(rep.rule.min_effect_pp || 0);
-    const ciLoPos = rep.ci_lo_pp !== null ? clampPct(rep.ci_lo_pp) : zeroPos;
-    const ciHiPos = rep.ci_hi_pp !== null ? clampPct(rep.ci_hi_pp) : zeroPos;
-    const estPos = rep.estimate_pp !== null ? clampPct(rep.estimate_pp) : zeroPos;
+    const vKind = rep.verdict === "PROMOTE" ? "green" : (rep.verdict === "REJECT" ? "red" : "amber");
+    banner.className = "hero " + (rep.verdict === "PROMOTE" ? "hero-promote" : (rep.verdict === "REJECT" ? "hero-reject" : "hero-inconclusive"));
+    const bSum = byCond[STATE.experiment.baseline_condition] || {{ passed: 0, total: 0 }};
+    const tSum = byCond[STATE.experiment.treatment_condition] || {{ passed: 0, total: 0 }};
+    const bRate = bSum.total ? bSum.passed / bSum.total : 0;
+    const tRate = tSum.total ? tSum.passed / tSum.total : 0;
+    const rad = 28, circ = 2 * Math.PI * rad;
+    const ringCol = rep.verdict === "PROMOTE" ? "var(--green-bright)" : (rep.verdict === "REJECT" ? "var(--red-bright)" : "var(--amber-bright)");
 
     banner.innerHTML = `
       <div>
-        <div style="display:flex;align-items:center;gap:0.65rem;flex-wrap:wrap;">
+        <div style="display:flex;align-items:center;gap:0.6rem;flex-wrap:wrap;">
           ${{pill(rep.verdict, vKind)}}
-          <strong style="font-size:1.05rem;">${{esc(STATE.experiment.treatment_condition)}} vs ${{esc(STATE.experiment.baseline_condition)}}</strong>
-          <span style="color:var(--soft);font-size:0.86rem;">${{rep.n_tasks}} tasks &bull; ${{rep.pending_runs}} pending</span>
+          <strong>${{esc(STATE.experiment.treatment_condition)}} vs ${{esc(STATE.experiment.baseline_condition)}}</strong>
+          <span class="subtle">${{rep.n_tasks}} tasks · ${{esc(rep.reasons.join(", "))}}</span>
         </div>
-        <div style="margin-top:0.45rem;font-size:0.86rem;color:var(--muted);">Reasons: <code>${{esc(rep.reasons.join("; "))}}</code></div>
-        <div style="margin-top:0.7rem;max-width:440px;">
-          <div style="display:flex;justify-content:space-between;font-size:0.72rem;color:var(--soft);margin-bottom:0.22rem;">
-            <span>95% Effect Interval vs +${{fmt(rep.rule.min_effect_pp, " pp")}} rule</span>
-            <span>${{fmt(rep.ci_lo_pp)}} to ${{fmt(rep.ci_hi_pp)}} pp</span>
-          </div>
-          <div style="position:relative;height:14px;background:var(--surface-alt);border-radius:999px;border:1px solid var(--border);">
-            <div style="position:absolute;left:${{zeroPos.toFixed(1)}}%;top:0;bottom:0;width:1px;background:var(--soft);"></div>
-            <div style="position:absolute;left:${{threshPos.toFixed(1)}}%;top:-2px;bottom:-2px;width:2px;background:var(--amber-bright);" title="Min effect threshold"></div>
-            <div style="position:absolute;left:${{ciLoPos.toFixed(1)}}%;width:${{Math.max(1.5, ciHiPos - ciLoPos).toFixed(1)}}%;top:3px;bottom:3px;border-radius:999px;background:${{ringColor}};opacity:0.65;"></div>
-            <div style="position:absolute;left:${{estPos.toFixed(1)}}%;top:1px;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:${{ringColor}};border:2px solid var(--surface);"></div>
-          </div>
+        <div style="font-size:1.3rem;font-weight:700;margin-top:0.45rem;">
+          ${{rep.estimate_pp > 0 ? "+" : ""}}${{fmt(rep.estimate_pp, " pp")}}
+          <span class="subtle" style="font-size:0.85rem;font-weight:400;">(95% CI ${{fmt(rep.ci_lo_pp)}} to ${{fmt(rep.ci_hi_pp)}} pp vs +${{fmt(rep.rule.min_effect_pp, " pp")}})</span>
         </div>
-        <div style="margin-top:0.4rem;font-size:0.76rem;color:var(--soft);">${{esc(rep.regression_rate_limitation)}}</div>
       </div>
-      <div class="hero-metrics">
-        <svg width="84" height="84" viewBox="0 0 84 84" aria-label="Pass rate ring">
-          <circle cx="42" cy="42" r="${{rad}}" fill="none" stroke="var(--surface-alt)" stroke-width="8"/>
-          <circle cx="42" cy="42" r="${{rad}}" fill="none" stroke="var(--soft)" stroke-width="4" opacity="0.45" stroke-dasharray="${{bDash}} ${{circ}}" transform="rotate(-90 42 42)"/>
-          <circle cx="42" cy="42" r="${{rad}}" fill="none" stroke="${{ringColor}}" stroke-width="8" stroke-linecap="round" stroke-dasharray="${{tDash}} ${{circ}}" transform="rotate(-90 42 42)"/>
-          <text x="42" y="40" text-anchor="middle" fill="var(--text)" font-size="13" font-weight="800">${{(tRate * 100).toFixed(0)}}%</text>
-          <text x="42" y="53" text-anchor="middle" fill="var(--soft)" font-size="9">vs ${{(bRate * 100).toFixed(0)}}%</text>
-        </svg>
-      </div>
-    `;
+      <svg width="72" height="72" viewBox="0 0 72 72" aria-label="Pass rate gauge">
+        <circle cx="36" cy="36" r="${{rad}}" fill="none" stroke="var(--surface-alt)" stroke-width="6"/>
+        <circle cx="36" cy="36" r="${{rad}}" fill="none" stroke="var(--soft)" stroke-width="3" opacity="0.4" stroke-dasharray="${{(bRate * circ).toFixed(1)}} ${{circ}}" transform="rotate(-90 36 36)"/>
+        <circle cx="36" cy="36" r="${{rad}}" fill="none" stroke="${{ringCol}}" stroke-width="6" stroke-linecap="round" stroke-dasharray="${{(tRate * circ).toFixed(1)}} ${{circ}}" transform="rotate(-90 36 36)"/>
+        <text x="36" y="34" text-anchor="middle" fill="var(--text)" font-size="12" font-weight="700">${{(tRate * 100).toFixed(0)}}%</text>
+        <text x="36" y="46" text-anchor="middle" fill="var(--soft)" font-size="8.5">vs ${{(bRate * 100).toFixed(0)}}%</text>
+      </svg>`;
 
-    const perm = rep.permutation_test;
-    const wil = rep.wilcoxon_test;
-    const wtl = rep.win_tie_loss;
+    const stab = rep.stability || {{}};
+    const eff = rep.efficiency || {{}};
     const tel = rep.telemetry;
-    const sat = rep.saturation;
-    const wilStr = (wil && wil.two_sided_p !== null && wil.two_sided_p !== undefined)
-      ? ` &bull; wilcoxon p=${{fmt(wil.two_sided_p)}}`
-      : "";
-    const wtlStr = wtl ? ` &bull; W/T/L ${{wtl.skill_wins}}/${{wtl.ties}}/${{wtl.baseline_wins}}` : "";
-    const cacheStr = (tel && tel.baseline && tel.skill && (tel.baseline.cache_hit_rate_pct !== null || tel.skill.cache_hit_rate_pct !== null))
-      ? ` &bull; Cache ${{fmt(tel.baseline.cache_hit_rate_pct, "%")}}/${{fmt(tel.skill.cache_hit_rate_pct, "%")}}`
-      : "";
-    kpi.innerHTML = `
-      <div class="card">
-        <div class="card-label">Mean Task Effect</div>
-        <div class="card-value" style="color:${{rep.estimate_pp > 0 ? "var(--green)" : (rep.estimate_pp < 0 ? "var(--red)" : "var(--text)")}};">${{rep.estimate_pp > 0 ? "+" : ""}}${{fmt(rep.estimate_pp, " pp")}}</div>
-        <div class="card-sub">95% CI ${{fmt(rep.ci_lo_pp)}} to ${{fmt(rep.ci_hi_pp)}} pp<br/>perm p=${{fmt(perm.two_sided_p)}} (${{esc(perm.method)}})${{wilStr}}</div>
-      </div>
-      <div class="card">
-        <div class="card-label">Subtest Partial Credit</div>
-        <div class="card-value">${{rep.subtest_estimate_pp > 0 ? "+" : ""}}${{fmt(rep.subtest_estimate_pp, " pp")}}</div>
-        <div class="card-sub">95% CI ${{fmt(rep.subtest_ci_lo_pp)}} to ${{fmt(rep.subtest_ci_hi_pp)}} pp${{wtlStr}}</div>
-      </div>
-      <div class="card">
-        <div class="card-label">Token &amp; Latency Change</div>
-        <div class="card-value">${{tel.relative_token_change_pct > 0 ? "+" : ""}}${{fmt(tel.relative_token_change_pct, "%")}}</div>
-        <div class="card-sub">Token CI ${{fmt(tel.relative_token_ci_lo_pct)}} to ${{fmt(tel.relative_token_ci_hi_pct)}}%<br/>Wall Δ ${{fmt(tel.relative_wall_change_pct, "%")}} &bull; Churn Δ ${{fmt(tel.relative_patch_churn_change_pct, "%")}}${{cacheStr}}</div>
-      </div>
-      <div class="card">
-        <div class="card-label">Calibration &amp; Headroom</div>
-        <div class="card-value">${{esc(sat.status)}}</div>
-        <div class="card-sub">Ceiling ${{sat.baseline_ceiling_tasks}}/${{rep.n_tasks}} &bull; Discordant ${{sat.discordant_tasks}}<br/>Headroom ${{fmt(sat.max_possible_gain_pp, " pp")}}</div>
-      </div>
-    `;
+    const wtl = rep.win_tie_loss;
+    const wil = rep.wilcoxon_test;
+    const perm = rep.permutation_test;
+    const ed = rep.effect_distribution || {{}};
 
-    // W/T/L stacked panel
+    const kpiData = [
+      ["Task Effect", `${{rep.estimate_pp > 0 ? "+" : ""}}${{fmt(rep.estimate_pp, " pp")}}`, wtl ? `W/T/L ${{wtl.skill_wins}}/${{wtl.ties}}/${{wtl.baseline_wins}}` : "paired delta"],
+      ["Consistency (pass^k)", stab.skill_pass_pow_k_pct !== undefined ? fmt(stab.skill_pass_pow_k_pct, "%") : "n/a", stab.baseline_pass_pow_k_pct !== undefined ? `base ${{fmt(stab.baseline_pass_pow_k_pct, "%")}} · ${{stab.skill_flaky_tasks || 0}} flaky` : "all-trial rate"],
+      ["Tokens / Latency", fmt(tel.relative_token_change_pct, "%"), eff.tokens_per_pass_change_pct !== null && eff.tokens_per_pass_change_pct !== undefined ? `tok/solve ${{fmt(eff.tokens_per_pass_change_pct, "%")}} · wall ${{fmt(tel.relative_wall_change_pct, "%")}}` : `wall ${{fmt(tel.relative_wall_change_pct, "%")}}`],
+      ["Subtest Credit", `${{rep.subtest_estimate_pp > 0 ? "+" : ""}}${{fmt(rep.subtest_estimate_pp, " pp")}}`, `headroom ${{fmt(rep.saturation.max_possible_gain_pp, " pp")}}`]
+    ];
+    kpi.innerHTML = kpiData.map(([l, v, s]) => `<div class="card"><div class="card-label">${{l}}</div><div class="card-value">${{esc(v)}}</div><div class="card-sub">${{esc(s)}}</div></div>`).join("");
+
     if (wtl) {{
-      const totWtl = Math.max(1, wtl.skill_wins + wtl.ties + wtl.baseline_wins);
-      const wP = (wtl.skill_wins / totWtl * 100).toFixed(1);
-      const tP = (wtl.ties / totWtl * 100).toFixed(1);
-      const lP = (wtl.baseline_wins / totWtl * 100).toFixed(1);
+      const tot = Math.max(1, wtl.skill_wins + wtl.ties + wtl.baseline_wins);
       wtlPanel.innerHTML = `
-        <div class="wtl-bar" style="height:16px;margin-bottom:0.75rem;">
-          <div class="wtl-win" style="width:${{wP}}%;" title="Treatment wins: ${{wtl.skill_wins}}"></div>
-          <div class="wtl-tie" style="width:${{tP}}%;" title="Ties: ${{wtl.ties}}"></div>
-          <div class="wtl-loss" style="width:${{lP}}%;" title="Baseline wins: ${{wtl.baseline_wins}}"></div>
+        <div class="wtl-bar">
+          <div style="width:${{(wtl.skill_wins / tot * 100).toFixed(1)}}%;background:var(--green-bright);"></div>
+          <div style="width:${{(wtl.ties / tot * 100).toFixed(1)}}%;background:#9ca3af;"></div>
+          <div style="width:${{(wtl.baseline_wins / tot * 100).toFixed(1)}}%;background:var(--red-bright);"></div>
         </div>
-        <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:0.5rem;font-size:0.84rem;">
-          <span>${{pill("Skill Wins: " + wtl.skill_wins, "green")}}</span>
-          <span>${{pill("Ties: " + wtl.ties, "neutral")}}</span>
-          <span>${{pill("Baseline Wins: " + wtl.baseline_wins, "red")}}</span>
-        </div>
-        <div style="margin-top:0.65rem;font-size:0.78rem;color:var(--soft);">
-          Paired non-parametric p: <strong>wilcoxon=${{wil ? fmt(wil.two_sided_p) : "n/a"}}</strong> &bull; sign-flip perm=${{fmt(perm.two_sided_p)}}
-        </div>`;
+        <div class="subtle" style="margin-top:0.35rem;">W/T/L: ${{wtl.skill_wins}} wins · ${{wtl.ties}} ties · ${{wtl.baseline_wins}} losses</div>`;
     }}
 
     const checks = [
-      ["Experiment Health", rep.health.ok, `B crash ${{fmt(rep.health.baseline.crash_rate_pct, "%")}} / S crash ${{fmt(rep.health.skill.crash_rate_pct, "%")}}`, Math.max(rep.health.baseline.crash_rate_pct || 0, rep.health.skill.crash_rate_pct || 0) / Math.max(1, rep.rule.max_crash_rate_pct || 5)],
-      ["Token Guardrail", rep.guardrails.token_ok, `max +${{rep.rule.max_token_increase_pct}}%`, Math.max(0, (tel.relative_token_change_pct || 0)) / Math.max(1, rep.rule.max_token_increase_pct || 25)],
-      ["Task Drop Guardrail", rep.guardrails.task_drop_ok, `max -${{rep.rule.max_task_drop_pp}} pp`, null],
-      ["Regression Guardrail", rep.guardrails.regression_ok, `skill reg ${{fmt(rep.health.skill.regression_rate_pct, "%")}}`, (rep.health.skill.regression_rate_pct || 0) / Math.max(1, rep.rule.max_regression_rate_pct || 5)],
-      ["Tamper Guardrail", rep.guardrails.tamper_ok, `skill tamper ${{fmt(rep.health.skill.tamper_rate_pct, "%")}}`, rep.health.skill.tamper_rate_pct ? 1 : 0],
-      ["Sample Size", rep.enough_data, `${{rep.n_tasks}}/${{rep.rule.min_tasks}} tasks`, Math.min(1, rep.n_tasks / Math.max(1, rep.rule.min_tasks || 1))]
+      ["Health", rep.health.ok],
+      ["Tokens", rep.guardrails.token_ok],
+      ["Task Drop", rep.guardrails.task_drop_ok],
+      ["Regression", rep.guardrails.regression_ok],
+      ["Tamper", rep.guardrails.tamper_ok],
+      ["Sample Size", rep.enough_data]
     ];
-    gList.innerHTML = checks.map(([name, ok, detail, ratio]) => {{
-      const fillPct = ratio === null ? (ok ? 100 : 100) : Math.min(100, Math.round(ratio * 100));
-      const fillCol = ok ? "var(--green-bright)" : "var(--red-bright)";
-      return `
-        <div class="check-item">
-          <div class="check-top">
-            <div><strong>${{name}}</strong><div style="font-size:0.75rem;color:var(--soft);">${{esc(detail)}}</div></div>
-            ${{pill(ok ? "OK" : "FAIL", ok ? "green" : "red")}}
-          </div>
-          <div class="meter"><div class="meter-fill" style="width:${{fillPct}}%;background:${{fillCol}};"></div></div>
-        </div>`;
-    }}).join("");
+    gList.innerHTML = checks.map(([name, ok]) => pill(`${{name}}: ${{ok ? "OK" : "FAIL"}}`, ok ? "green" : "red")).join("");
+
+    deepEl.innerHTML =
+      `perm p=${{fmt(perm.two_sided_p)}} (${{esc(perm.method)}}) · wilcoxon p=${{wil ? fmt(wil.two_sided_p) : "n/a"}} · ` +
+      `median Δ=${{fmt(ed.median_delta_pp, " pp")}} (IQR ${{fmt(ed.iqr_pp, " pp")}}, SD ${{fmt(ed.sd_pp, " pp")}}) · ` +
+      `cache hit=${{tel.baseline && tel.skill ? fmt(tel.baseline.cache_hit_rate_pct, "%") + " / " + fmt(tel.skill.cache_hit_rate_pct, "%") : "n/a"}} · ` +
+      `saturation=${{esc(rep.saturation.status)}}`;
 
     const fams = Object.entries(rep.family_breakdown || {{}});
-    fTable.innerHTML = `<thead><tr><th>Family</th><th>Tasks</th><th>Baseline</th><th>Treatment</th><th>Mean Delta</th></tr></thead><tbody>` +
-      fams.map(([f, d]) => `<tr class="clickable" data-family="${{esc(f)}}"><td><strong>${{esc(f)}}</strong></td><td>${{d.n_tasks}}</td><td>${{fmt(d.baseline_rate_pct, "%")}}</td><td>${{fmt(d.skill_rate_pct, "%")}}</td><td>${{pill((d.delta_pp >= 0 ? "+" : "") + fmt(d.delta_pp, " pp"), d.delta_pp > 0 ? "green" : (d.delta_pp < 0 ? "red" : "neutral"))}}</td></tr>`).join("") +
-      `</tbody>`;
+    fTable.innerHTML = `<thead><tr><th>Family</th><th>Tasks</th><th>Baseline</th><th>Treatment</th><th>Delta</th></tr></thead><tbody>` +
+      fams.map(([f, d]) => `<tr class="clickable" data-family="${{esc(f)}}"><td>${{esc(f)}}</td><td>${{d.n_tasks}}</td><td>${{fmt(d.baseline_rate_pct, "%")}}</td><td>${{fmt(d.skill_rate_pct, "%")}}</td><td>${{d.delta_pp >= 0 ? "+" : ""}}${{fmt(d.delta_pp, " pp")}}</td></tr>`).join("") + `</tbody>`;
     fTable.querySelectorAll("tr.clickable").forEach((tr) => {{
-      tr.onclick = () => {{
-        document.getElementById("task-family-filter").value = tr.dataset.family;
-        renderTasks();
-        switchTab("tasks");
-      }};
+      tr.onclick = () => {{ document.getElementById("task-family-filter").value = tr.dataset.family; renderTasks(); switchTab("tasks"); }};
     }});
   }}
 
@@ -1064,12 +880,8 @@ def render_ui_shell(payload: dict[str, object]) -> str:
     const hmWrap = document.getElementById("task-heatmap");
     const tTable = document.getElementById("tasks-table");
     const famSel = document.getElementById("task-family-filter");
-    if (!rep || !rep.tasks.length) {{
-      fWrap.innerHTML = "<p>No paired task results available.</p>";
-      hmWrap.innerHTML = "";
-      tTable.innerHTML = "";
-      return;
-    }}
+    if (!rep || !rep.tasks.length) {{ fWrap.innerHTML = "<p class='subtle'>No paired tasks.</p>"; hmWrap.innerHTML = ""; tTable.innerHTML = ""; return; }}
+
     const fams = [...new Set(rep.tasks.map((t) => t.family))].sort();
     const curFam = famSel.value;
     famSel.innerHTML = `<option value="">All families</option>` + fams.map((f) => `<option value="${{esc(f)}}">${{esc(f)}}</option>`).join("");
@@ -1084,106 +896,62 @@ def render_ui_shell(payload: dict[str, object]) -> str:
       if (sortMode === "family") return a.family.localeCompare(b.family);
       if (sortMode === "base_desc") return b.baseline_rate - a.baseline_rate;
       if (sortMode === "skill_desc") return b.skill_rate - a.skill_rate;
-      if (sortMode === "sub_desc") return (b.subtest_delta_pp ?? -999) - (a.subtest_delta_pp ?? -999);
       return sortMode === "delta_asc" ? a.delta_pp - b.delta_pp : b.delta_pp - a.delta_pp;
     }});
 
-    // Interactive Forest plot SVG
-    const rowH = 28, topPad = 28, leftW = 195, plotW = 430, rightW = 110;
-    const width = leftW + plotW + rightW, height = topPad + rows.length * rowH + 24, zeroX = leftW + plotW / 2;
-    let svg = `<svg viewBox="0 0 ${{width}} ${{height}}" width="100%" style="max-width:${{width}}px;font-family:var(--mono);font-size:11.5px;">` +
-      `<rect x="${{leftW}}" y="20" width="${{plotW / 2}}" height="${{height - 34}}" fill="#ef4444" opacity="0.04"/>` +
-      `<rect x="${{zeroX}}" y="20" width="${{plotW / 2}}" height="${{height - 34}}" fill="#22c55e" opacity="0.05"/>` +
-      `<line x1="${{zeroX}}" y1="18" x2="${{zeroX}}" y2="${{height - 14}}" stroke="#64748b" stroke-dasharray="4 3"/>` +
-      `<text x="${{leftW}}" y="14" fill="#64748b">-100 pp</text><text x="${{zeroX - 6}}" y="14" fill="#64748b">0</text><text x="${{leftW + plotW - 44}}" y="14" fill="#64748b">+100 pp</text>`;
+    const rowH = 26, topPad = 24, leftW = 190, plotW = 400, rightW = 90;
+    const width = leftW + plotW + rightW, height = topPad + rows.length * rowH + 18, zeroX = leftW + plotW / 2;
+    let svg = `<svg viewBox="0 0 ${{width}} ${{height}}" width="100%" style="max-width:${{width}}px;font-family:var(--mono);font-size:11px;">` +
+      `<line x1="${{zeroX}}" y1="16" x2="${{zeroX}}" y2="${{height - 10}}" stroke="#6b7280" stroke-dasharray="4 3"/>` +
+      `<text x="${{leftW}}" y="12" fill="#6b7280">-100</text><text x="${{zeroX - 4}}" y="12" fill="#6b7280">0</text><text x="${{leftW + plotW - 30}}" y="12" fill="#6b7280">+100</text>`;
     rows.forEach((t, i) => {{
       const y = topPad + i * rowH + rowH / 2;
       const w = Math.abs(t.delta_pp) / 100 * (plotW / 2);
       const x = t.delta_pp >= 0 ? zeroX : zeroX - w;
-      const col = t.delta_pp > 0 ? "#16a34a" : (t.delta_pp < 0 ? "#dc2626" : "#94a3b8");
-      const tip = `<strong>${{esc(t.task_id)}}</strong> (${{esc(t.family)}})<br/>Base: ${{(t.baseline_rate * 100).toFixed(1)}}% &rarr; Treat: ${{(t.skill_rate * 100).toFixed(1)}}%<br/>Delta: ${{t.delta_pp >= 0 ? "+" : ""}}${{t.delta_pp.toFixed(1)}} pp`;
+      const col = t.delta_pp > 0 ? "#16a34a" : (t.delta_pp < 0 ? "#dc2626" : "#9ca3af");
+      const tip = `<strong>${{esc(t.task_id)}}</strong><br/>Base ${{(t.baseline_rate * 100).toFixed(0)}}% &rarr; Treat ${{(t.skill_rate * 100).toFixed(0)}}% (${{t.delta_pp >= 0 ? "+" : ""}}${{t.delta_pp.toFixed(1)}} pp)`;
       svg += `<g class="forest-row" data-task="${{esc(t.task_id)}}" data-tip="${{esc(tip)}}" style="cursor:pointer;">` +
         `<rect x="0" y="${{y - rowH / 2}}" width="${{width}}" height="${{rowH}}" fill="transparent"/>` +
-        `<text x="4" y="${{y + 4}}" fill="currentColor">${{esc(t.task_id)}}</text>` +
-        (w > 0 ? `<rect x="${{x.toFixed(1)}}" y="${{(y - 7).toFixed(1)}}" width="${{Math.max(w, 3).toFixed(1)}}" height="14" rx="4" fill="${{col}}" opacity="0.88"/>`
-               : `<circle cx="${{zeroX}}" cy="${{y}}" r="4" fill="${{col}}"/>`) +
-        `<text x="${{leftW + plotW + 12}}" y="${{y + 4}}" fill="currentColor">${{t.delta_pp >= 0 ? "+" : ""}}${{t.delta_pp.toFixed(1)}} pp</text></g>`;
+        `<text x="2" y="${{y + 4}}" fill="currentColor">${{esc(t.task_id)}}</text>` +
+        (w > 0 ? `<rect x="${{x.toFixed(1)}}" y="${{(y - 6).toFixed(1)}}" width="${{Math.max(w, 3).toFixed(1)}}" height="12" rx="3" fill="${{col}}"/>` : `<circle cx="${{zeroX}}" cy="${{y}}" r="3.5" fill="${{col}}"/>`) +
+        `<text x="${{leftW + plotW + 10}}" y="${{y + 4}}" fill="currentColor">${{t.delta_pp >= 0 ? "+" : ""}}${{t.delta_pp.toFixed(1)}} pp</text></g>`;
     }});
     svg += `</svg>`;
     fWrap.innerHTML = svg;
     bindTooltips(fWrap);
     fWrap.querySelectorAll(".forest-row").forEach((g) => {{
-      g.onclick = () => {{
-        document.getElementById("run-search").value = g.dataset.task;
-        renderRuns();
-        switchTab("runs");
-      }};
+      g.onclick = () => {{ document.getElementById("run-search").value = g.dataset.task; renderRuns(); switchTab("runs"); }};
     }});
 
-    // Task x Condition Heatmap
     const conds = STATE.experiment.conditions;
-    const cellStats = {{}};
+    const stats = {{}};
     for (const r of STATE.runs) {{
-      const k = r.task_id + "::" + r.condition;
-      if (!cellStats[k]) cellStats[k] = {{ pass: 0, tot: 0, reg: 0 }};
       if (r.status === "pending") continue;
-      cellStats[k].tot += 1;
-      if (r.status === "passed") cellStats[k].pass += 1;
-      if (r.status === "regressed") cellStats[k].reg += 1;
+      const k = r.task_id + "::" + r.condition;
+      if (!stats[k]) stats[k] = {{ p: 0, t: 0 }};
+      stats[k].t += 1;
+      if (r.status === "passed") stats[k].p += 1;
     }}
-    const colsTemplate = `minmax(160px, 1.4fr) repeat(${{conds.length}}, minmax(95px, 1fr))`;
-    let hmHtml = `<div class="hm-grid"><div class="hm-row" style="grid-template-columns:${{colsTemplate}};"><div style="font-size:0.74rem;font-weight:700;color:var(--soft);">TASK</div>` +
-      conds.map((c) => `<div style="font-size:0.74rem;font-weight:700;color:var(--soft);text-align:center;">${{esc(c)}}</div>`).join("") + `</div>`;
-    for (const t of rows) {{
-      hmHtml += `<div class="hm-row" style="grid-template-columns:${{colsTemplate}};"><div><code>${{esc(t.task_id)}}</code></div>`;
-      for (const c of conds) {{
-        const st = cellStats[t.task_id + "::" + c] || {{ pass: 0, tot: 0, reg: 0 }};
-        const rate = st.tot ? (st.pass / st.tot) : null;
-        let bg = "var(--surface-alt)", fg = "var(--muted)";
-        if (rate !== null) {{
-          if (rate >= 0.8) {{ bg = "var(--green-soft)"; fg = "var(--green)"; }}
-          else if (rate >= 0.35) {{ bg = "var(--amber-soft)"; fg = "var(--amber)"; }}
-          else {{ bg = "var(--red-soft)"; fg = "var(--red)"; }}
-        }}
-        const label = st.tot ? `${{Math.round(rate * 100)}}% (${{st.pass}}/${{st.tot}})` : "-";
-        hmHtml += `<div class="hm-cell" data-task="${{esc(t.task_id)}}" data-cond="${{esc(c)}}" style="background:${{bg}};color:${{fg}};">${{label}}</div>`;
-      }}
-      hmHtml += `</div>`;
-    }}
-    hmHtml += `</div>`;
-    hmWrap.innerHTML = hmHtml;
-    hmWrap.querySelectorAll(".hm-cell").forEach((cell) => {{
-      cell.onclick = () => {{
-        document.getElementById("run-search").value = cell.dataset.task;
-        document.getElementById("run-cond-filter").value = cell.dataset.cond;
-        renderRuns();
-        switchTab("runs");
-      }};
+    const tpl = `minmax(150px, 1.3fr) repeat(${{conds.length}}, minmax(85px, 1fr))`;
+    hmWrap.innerHTML = `<div class="hm-grid"><div class="hm-row" style="grid-template-columns:${{tpl}};"><div class="subtle">Task</div>` +
+      conds.map((c) => `<div class="subtle" style="text-align:center;">${{esc(c)}}</div>`).join("") + `</div>` +
+      rows.map((t) => `<div class="hm-row" style="grid-template-columns:${{tpl}};"><div><code>${{esc(t.task_id)}}</code></div>` +
+        conds.map((c) => {{
+          const s = stats[t.task_id + "::" + c] || {{ p: 0, t: 0 }};
+          const r = s.t ? s.p / s.t : null;
+          const bg = r === null ? "var(--surface-alt)" : (r >= 0.8 ? "var(--green-soft)" : (r >= 0.35 ? "var(--amber-soft)" : "var(--red-soft)"));
+          const fg = r === null ? "var(--muted)" : (r >= 0.8 ? "var(--green)" : (r >= 0.35 ? "var(--amber)" : "var(--red)"));
+          return `<div class="hm-cell" data-task="${{esc(t.task_id)}}" data-cond="${{esc(c)}}" style="background:${{bg}};color:${{fg}};">${{s.t ? Math.round(r * 100) + "% (" + s.p + "/" + s.t + ")" : "-"}}</div>`;
+        }}).join("") + `</div>`
+      ).join("") + `</div>`;
+    hmWrap.querySelectorAll(".hm-cell").forEach((c) => {{
+      c.onclick = () => {{ document.getElementById("run-search").value = c.dataset.task; document.getElementById("run-cond-filter").value = c.dataset.cond; renderRuns(); switchTab("runs"); }};
     }});
 
-    tTable.innerHTML = `<thead><tr>` +
-      `<th class="sortable" data-sort="name">Task</th>` +
-      `<th class="sortable" data-sort="family">Family</th>` +
-      `<th class="sortable" data-sort="base_desc">Baseline</th>` +
-      `<th class="sortable" data-sort="skill_desc">Treatment</th>` +
-      `<th class="sortable" data-sort="delta_desc">Delta</th>` +
-      `<th class="sortable" data-sort="sub_desc">Subtest Δ</th>` +
-      `<th>Valid (B/T)</th></tr></thead><tbody>` +
-      rows.map((t) => `<tr class="clickable" data-task="${{esc(t.task_id)}}"><td><code>${{esc(t.task_id)}}</code></td><td>${{esc(t.family)}}</td><td>${{(t.baseline_rate * 100).toFixed(1)}}%</td><td>${{(t.skill_rate * 100).toFixed(1)}}%</td><td>${{pill((t.delta_pp >= 0 ? "+" : "") + t.delta_pp.toFixed(1) + " pp", t.delta_pp > 0 ? "green" : (t.delta_pp < 0 ? "red" : "neutral"))}}</td><td>${{t.subtest_delta_pp !== null ? (t.subtest_delta_pp >= 0 ? "+" : "") + t.subtest_delta_pp.toFixed(1) + " pp" : "n/a"}}</td><td>${{t.baseline_valid}}/${{t.skill_valid}}</td></tr>`).join("") +
-      `</tbody>`;
-    tTable.querySelectorAll("th.sortable").forEach((th) => {{
-      th.onclick = () => {{
-        taskHeaderSort = (taskHeaderSort === th.dataset.sort && th.dataset.sort === "name") ? "name_desc" : th.dataset.sort;
-        renderTasks();
-      }};
-    }});
-    tTable.querySelectorAll("tr.clickable").forEach((tr) => {{
-      tr.onclick = () => {{
-        document.getElementById("run-search").value = tr.dataset.task;
-        renderRuns();
-        switchTab("runs");
-      }};
-    }});
+    tTable.innerHTML = `<thead><tr><th class="sortable" data-sort="name">Task</th><th class="sortable" data-sort="family">Family</th><th class="sortable" data-sort="base_desc">Baseline</th><th class="sortable" data-sort="skill_desc">Treatment</th><th class="sortable" data-sort="delta_desc">Delta</th><th>Subtest Δ</th></tr></thead><tbody>` +
+      rows.map((t) => `<tr class="clickable" data-task="${{esc(t.task_id)}}"><td><code>${{esc(t.task_id)}}</code></td><td>${{esc(t.family)}}</td><td>${{(t.baseline_rate * 100).toFixed(0)}}%</td><td>${{(t.skill_rate * 100).toFixed(0)}}%</td><td>${{t.delta_pp >= 0 ? "+" : ""}}${{t.delta_pp.toFixed(1)}} pp</td><td>${{t.subtest_delta_pp !== null ? (t.subtest_delta_pp >= 0 ? "+" : "") + t.subtest_delta_pp.toFixed(1) + " pp" : "n/a"}}</td></tr>`).join("") + `</tbody>`;
+    tTable.querySelectorAll("th.sortable").forEach((th) => th.onclick = () => {{ taskHeaderSort = (taskHeaderSort === th.dataset.sort && th.dataset.sort === "name") ? "name_desc" : th.dataset.sort; renderTasks(); }});
+    tTable.querySelectorAll("tr.clickable").forEach((tr) => tr.onclick = () => {{ document.getElementById("run-search").value = tr.dataset.task; renderRuns(); switchTab("runs"); }});
   }}
   ["task-search", "task-family-filter", "task-sort"].forEach((id) => document.getElementById(id).oninput = () => {{ taskHeaderSort = null; renderTasks(); }});
 
@@ -1191,208 +959,124 @@ def render_ui_shell(payload: dict[str, object]) -> str:
     const q = document.getElementById("run-search").value.toLowerCase();
     const cond = document.getElementById("run-cond-filter").value;
     const status = document.getElementById("run-status-filter").value;
-    const tamperOnly = document.getElementById("run-tamper-only").checked;
     const filtered = STATE.runs.filter((r) =>
       (!q || r.task_id.toLowerCase().includes(q) || (r.run_id || "").toLowerCase().includes(q) || (r.failure_category || "").toLowerCase().includes(q)) &&
-      (!cond || r.condition === cond) &&
-      (!status || r.status === status) &&
-      (!tamperOnly || r.tamper_detected)
+      (!cond || r.condition === cond) && (!status || r.status === status)
     );
     const dir = runSort.dir === "asc" ? 1 : -1;
     filtered.sort((a, b) => {{
       const c = runSort.col;
       if (c === "task" || c === "condition" || c === "status") return String(a[c === "task" ? "task_id" : c]).localeCompare(String(b[c === "task" ? "task_id" : c])) * dir;
-      const av = a[c] ?? -1, bv = b[c] ?? -1;
-      return (av - bv) * dir;
+      return ((a[c] ?? -1) - (b[c] ?? -1)) * dir;
     }});
     return filtered;
   }}
 
   function renderRuns() {{
     const filtered = getFilteredRuns();
-    document.getElementById("run-count-label").textContent = `${{filtered.length}} / ${{STATE.runs.length}} runs`;
-    const arrow = (col) => runSort.col === col ? (runSort.dir === "asc" ? " ▲" : " ▼") : "";
+    document.getElementById("run-count-label").textContent = `${{filtered.length}} / ${{STATE.runs.length}}`;
+    const arr = (c) => runSort.col === c ? (runSort.dir === "asc" ? " ▲" : " ▼") : "";
     const table = document.getElementById("runs-table");
-    table.innerHTML = `<thead><tr>` +
-      `<th class="sortable" data-col="pos">Pos${{arrow("pos")}}</th>` +
-      `<th class="sortable" data-col="task">Task${{arrow("task")}}</th>` +
-      `<th class="sortable" data-col="condition">Condition${{arrow("condition")}}</th>` +
-      `<th class="sortable" data-col="trial">Trial${{arrow("trial")}}</th>` +
-      `<th class="sortable" data-col="status">Status${{arrow("status")}}</th>` +
-      `<th>Subtests</th><th>Reg</th><th>Tamper</th><th>Churn</th>` +
-      `<th class="sortable" data-col="tokens">Tokens${{arrow("tokens")}}</th>` +
-      `<th class="sortable" data-col="wall_seconds">Wall${{arrow("wall_seconds")}}</th></tr></thead><tbody>` +
+    table.innerHTML = `<thead><tr><th class="sortable" data-col="pos">#${{arr("pos")}}</th><th class="sortable" data-col="task">Task${{arr("task")}}</th><th class="sortable" data-col="condition">Condition${{arr("condition")}}</th><th class="sortable" data-col="trial">Trial${{arr("trial")}}</th><th class="sortable" data-col="status">Status${{arr("status")}}</th><th>Subtests</th><th class="sortable" data-col="tokens">Tokens${{arr("tokens")}}</th><th class="sortable" data-col="wall_seconds">Wall${{arr("wall_seconds")}}</th></tr></thead><tbody>` +
       filtered.map((r) => {{
         const sk = r.status === "passed" ? "green" : (r.status === "regressed" || r.status === "failed" ? "red" : "amber");
         const sub = r.subtests_total !== null ? `${{r.subtests_passed}}/${{r.subtests_total}}` : "-";
-        const churn = r.lines_added !== null ? `+${{r.lines_added}}/-${{r.lines_deleted}}` : "-";
-        return `<tr class="clickable" data-pos="${{r.pos}}"><td>${{r.pos}}</td><td><code>${{esc(r.task_id)}}</code></td><td><code>${{esc(r.condition)}}</code></td><td>${{r.trial}}</td><td>${{pill(r.status, sk)}}</td><td>${{sub}}</td><td>${{r.regression_status ? pill(r.regression_status, r.regression_status === "passed" ? "green" : "red") : "-"}}</td><td>${{r.tamper_detected ? pill("TAMPER", "red") : "0"}}</td><td>${{churn}}</td><td>${{r.tokens ?? "-"}}</td><td>${{r.wall_seconds !== null ? r.wall_seconds.toFixed(2) + "s" : "-"}}</td></tr>`;
+        return `<tr class="clickable" data-pos="${{r.pos}}"><td>${{r.pos}}</td><td><code>${{esc(r.task_id)}}</code></td><td><code>${{esc(r.condition)}}</code></td><td>${{r.trial}}</td><td>${{pill(r.status, sk)}}</td><td>${{sub}}</td><td>${{r.tokens ?? "-"}}</td><td>${{r.wall_seconds !== null ? r.wall_seconds.toFixed(2) + "s" : "-"}}</td></tr>`;
       }}).join("") + `</tbody>`;
-    table.querySelectorAll("th.sortable").forEach((th) => {{
-      th.onclick = () => {{
-        const col = th.dataset.col;
-        runSort = {{ col, dir: (runSort.col === col && runSort.dir === "asc") ? "desc" : "asc" }};
-        renderRuns();
-      }};
+    table.querySelectorAll("th.sortable").forEach((th) => th.onclick = () => {{
+      const col = th.dataset.col;
+      runSort = {{ col, dir: (runSort.col === col && runSort.dir === "asc") ? "desc" : "asc" }};
+      renderRuns();
     }});
     table.querySelectorAll("tr.clickable").forEach((tr) => {{
-      const pos = Number(tr.dataset.pos);
-      const run = STATE.runs.find((x) => x.pos === pos);
+      const run = STATE.runs.find((x) => x.pos === Number(tr.dataset.pos));
       if (run) tr.onclick = () => openRunDrawer(run);
     }});
   }}
-  ["run-search", "run-cond-filter", "run-status-filter", "run-tamper-only"].forEach((id) => document.getElementById(id).oninput = renderRuns);
+  ["run-search", "run-cond-filter", "run-status-filter"].forEach((id) => document.getElementById(id).oninput = renderRuns);
   document.getElementById("run-clear-btn").onclick = () => {{
     document.getElementById("run-search").value = "";
     document.getElementById("run-cond-filter").value = "";
     document.getElementById("run-status-filter").value = "";
-    document.getElementById("run-tamper-only").checked = false;
     renderRuns();
   }};
   document.getElementById("run-export-btn").onclick = () => {{
     const filtered = getFilteredRuns();
     const cols = ["pos", "run_id", "task_id", "family", "condition", "trial", "status", "regression_status", "tamper_detected", "subtests_passed", "subtests_total", "tokens", "wall_seconds"];
-    const csvCell = (v) => {{
+    const cell = (v) => {{
       const s = v === null || v === undefined ? "" : String(v);
-      return (s.includes(",") || s.includes('"') || s.includes(String.fromCharCode(10)) || s.includes(String.fromCharCode(13)))
-        ? '"' + s.replace(/"/g, '""') + '"'
-        : s;
+      return (s.includes(",") || s.includes('"') || s.includes(String.fromCharCode(10)) || s.includes(String.fromCharCode(13))) ? '"' + s.replace(/"/g, '""') + '"' : s;
     }};
-    const lines = [cols.join(",")].concat(filtered.map((r) => cols.map((c) => csvCell(r[c])).join(",")));
-    const blob = new Blob([lines.join(String.fromCharCode(10)) + String.fromCharCode(10)], {{ type: "text/csv;charset=utf-8;" }});
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `${{STATE.experiment.experiment_id}}-runs.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
-    showToast(`Exported ${{filtered.length}} runs`);
+    const lines = [cols.join(",")].concat(filtered.map((r) => cols.map((c) => cell(r[c])).join(",")));
+    const url = URL.createObjectURL(new Blob([lines.join(String.fromCharCode(10)) + String.fromCharCode(10)], {{ type: "text/csv;charset=utf-8;" }}));
+    const a = document.createElement("a"); a.href = url; a.download = `${{STATE.experiment.experiment_id}}-runs.csv`; a.click(); URL.revokeObjectURL(url);
+    showToast(`Exported ${{filtered.length}} rows`);
   }};
 
-  function renderTrajectories() {{
+  function renderLab() {{
+    const a = document.getElementById("cmp-a").value, b = document.getElementById("cmp-b").value;
+    if (a && b) offlineCompare(a, b);
+    renderPowerCurve(Number(document.getElementById("pwr-effect").value), Number(document.getElementById("pwr-min").value), Number(document.getElementById("pwr-trials").value));
+
     const conds = Object.entries(STATE.trajectories.conditions || {{}});
     const tTable = document.getElementById("traj-table");
     const fBars = document.getElementById("failure-bars");
     const sWrap = document.getElementById("scatter-wrap");
     if (!conds.length) {{
-      tTable.innerHTML = "<tbody><tr><td>No trajectory records.</td></tr></tbody>";
-      fBars.innerHTML = "";
-      sWrap.innerHTML = "";
-      return;
-    }}
-    tTable.innerHTML = `<thead><tr><th>Condition</th><th>Runs</th><th>Parsed</th><th>Median Turns</th><th>Cmds Before First Edit</th><th>Verified After Edit</th><th>Tool Mix</th></tr></thead><tbody>` +
-      conds.map(([c, d]) => `<tr><td><code>${{esc(c)}}</code></td><td>${{d.runs}}</td><td>${{d.parsed_trajectories}}</td><td>${{fmt(d.median_turns)}}</td><td>${{fmt(d.median_commands_before_first_edit)}}</td><td>${{fmt(d.verified_after_last_edit_pct, "%")}}</td><td><code>${{esc(JSON.stringify(d.tool_calls))}}</code></td></tr>`).join("") +
-      `</tbody>`;
-
-    // Failure counts bar chart
-    const catTotals = {{}};
-    for (const [, d] of conds) {{
-      for (const [k, v] of Object.entries(d.failure_categories || {{}})) catTotals[k] = (catTotals[k] || 0) + v;
-    }}
-    const catEntries = Object.entries(catTotals).sort((a, b) => b[1] - a[1]);
-    if (!catEntries.length) {{
-      fBars.innerHTML = `<div style="padding:1rem 0;">${{pill("0 failures recorded across conditions", "green")}}</div>`;
+      tTable.innerHTML = "<tbody><tr><td class='subtle'>No trajectory data.</td></tr></tbody>";
+      fBars.innerHTML = ""; sWrap.innerHTML = "";
     }} else {{
-      const maxCat = Math.max(...catEntries.map((x) => x[1]));
-      fBars.innerHTML = catEntries.map(([cat, count]) => {{
-        const pct = (count / maxCat * 100).toFixed(1);
-        return `
-          <div class="clickable-bar" data-cat="${{esc(cat)}}" style="cursor:pointer;margin-bottom:0.65rem;">
-            <div style="display:flex;justify-content:space-between;font-size:0.83rem;margin-bottom:0.2rem;">
-              <code>${{esc(cat)}}</code><strong>${{count}}</strong>
-            </div>
-            <div class="meter" style="height:10px;"><div class="meter-fill" style="width:${{pct}}%;background:var(--amber-bright);"></div></div>
-          </div>`;
-      }}).join("");
-      fBars.querySelectorAll(".clickable-bar").forEach((el) => {{
-        el.onclick = () => {{
-          document.getElementById("run-search").value = el.dataset.cat;
-          renderRuns();
-          switchTab("runs");
-        }};
-      }});
+      tTable.innerHTML = `<thead><tr><th>Condition</th><th>Runs</th><th>Median Turns</th><th>Before Edit</th><th>Verified End</th></tr></thead><tbody>` +
+        conds.map(([c, d]) => `<tr><td><code>${{esc(c)}}</code></td><td>${{d.runs}}</td><td>${{fmt(d.median_turns)}}</td><td>${{fmt(d.median_commands_before_first_edit)}}</td><td>${{fmt(d.verified_after_last_edit_pct, "%")}}</td></tr>`).join("") + `</tbody>`;
+      const cats = {{}};
+      for (const [, d] of conds) for (const [k, v] of Object.entries(d.failure_categories || {{}})) cats[k] = (cats[k] || 0) + v;
+      const entries = Object.entries(cats).sort((x, y) => y[1] - x[1]);
+      fBars.innerHTML = entries.length
+        ? entries.map(([cat, cnt]) => pill(`${{cat}}: ${{cnt}}`, "amber")).join(" ")
+        : pill("0 failures", "green");
+      const pts = STATE.runs.filter((r) => r.wall_seconds !== null && r.tokens !== null);
+      if (!pts.length) {{ sWrap.innerHTML = ""; }}
+      else {{
+        const maxW = Math.max(0.1, ...pts.map((p) => p.wall_seconds)), maxT = Math.max(10, ...pts.map((p) => p.tokens));
+        const sw = 440, sh = 175, padL = 44, padR = 12, padT = 10, padB = 22;
+        const iw = sw - padL - padR, ih = sh - padT - padB;
+        let sc = `<svg viewBox="0 0 ${{sw}} ${{sh}}" width="100%" style="max-width:${{sw}}px;font-family:var(--mono);font-size:10px;">` +
+          `<line x1="${{padL}}" y1="${{padT}}" x2="${{padL}}" y2="${{padT + ih}}" stroke="#6b7280" opacity="0.4"/>` +
+          `<line x1="${{padL}}" y1="${{padT + ih}}" x2="${{padL + iw}}" y2="${{padT + ih}}" stroke="#6b7280" opacity="0.4"/>` +
+          `<text x="${{padL}}" y="${{sh - 5}}" fill="#6b7280">0s</text><text x="${{sw - 42}}" y="${{sh - 5}}" fill="#6b7280">${{maxW.toFixed(1)}}s</text><text x="4" y="${{padT + 8}}" fill="#6b7280">${{maxT}}</text>`;
+        pts.forEach((p) => {{
+          const cx = padL + (p.wall_seconds / maxW) * iw, cy = padT + ih - (p.tokens / maxT) * ih;
+          const col = p.status === "passed" ? "#16a34a" : (p.status === "regressed" ? "#f59e0b" : "#dc2626");
+          const tip = `<strong>${{esc(p.task_id)}}</strong> (${{esc(p.condition)}})<br/>${{esc(p.status)}} · ${{p.wall_seconds.toFixed(2)}}s · ${{p.tokens}} tok`;
+          sc += `<circle class="sc-dot" data-pos="${{p.pos}}" data-tip="${{esc(tip)}}" cx="${{cx.toFixed(1)}}" cy="${{cy.toFixed(1)}}" r="4.5" fill="${{col}}" style="cursor:pointer;"/>`;
+        }});
+        sWrap.innerHTML = sc + `</svg>`;
+        bindTooltips(sWrap);
+        sWrap.querySelectorAll(".sc-dot").forEach((dot) => dot.onclick = () => {{
+          const run = STATE.runs.find((x) => x.pos === Number(dot.dataset.pos));
+          if (run) openRunDrawer(run);
+        }});
+      }}
     }}
 
-    // Latency vs Tokens Scatter Plot
-    const pts = STATE.runs.filter((r) => r.wall_seconds !== null && r.tokens !== null);
-    if (!pts.length) {{
-      sWrap.innerHTML = `<p style="color:var(--soft);font-size:0.84rem;">Wall time and token telemetry needed for scatter plot.</p>`;
-      return;
-    }}
-    const maxW = Math.max(0.1, ...pts.map((p) => p.wall_seconds));
-    const maxT = Math.max(10, ...pts.map((p) => p.tokens));
-    const sw = 420, sh = 210, padL = 44, padR = 16, padT = 14, padB = 28;
-    const iw = sw - padL - padR, ih = sh - padT - padB;
-    let sc = `<svg viewBox="0 0 ${{sw}} ${{sh}}" width="100%" style="font-family:var(--mono);font-size:10px;">` +
-      `<line x1="${{padL}}" y1="${{padT}}" x2="${{padL}}" y2="${{padT + ih}}" stroke="#64748b" opacity="0.5"/>` +
-      `<line x1="${{padL}}" y1="${{padT + ih}}" x2="${{padL + iw}}" y2="${{padT + ih}}" stroke="#64748b" opacity="0.5"/>` +
-      `<text x="${{padL}}" y="${{sh - 6}}" fill="#64748b">0s</text>` +
-      `<text x="${{sw - padR - 42}}" y="${{sh - 6}}" fill="#64748b">${{maxW.toFixed(1)}}s</text>` +
-      `<text x="4" y="${{padT + 8}}" fill="#64748b">${{maxT}}</text>`;
-    pts.forEach((p) => {{
-      const cx = padL + (p.wall_seconds / maxW) * iw;
-      const cy = padT + ih - (p.tokens / maxT) * ih;
-      const col = p.status === "passed" ? "#16a34a" : (p.status === "regressed" ? "#f59e0b" : "#dc2626");
-      const tip = `<strong>${{esc(p.task_id)}}</strong> (${{esc(p.condition)}} #${{p.trial}})<br/>Status: ${{esc(p.status)}}<br/>Wall: ${{p.wall_seconds.toFixed(2)}}s &bull; Tokens: ${{p.tokens}}`;
-      sc += `<circle class="sc-dot" data-pos="${{p.pos}}" data-tip="${{esc(tip)}}" cx="${{cx.toFixed(1)}}" cy="${{cy.toFixed(1)}}" r="5" fill="${{col}}" stroke="var(--surface)" stroke-width="1.3" opacity="0.88" style="cursor:pointer;"/>`;
-    }});
-    sc += `</svg>`;
-    sWrap.innerHTML = sc;
-    bindTooltips(sWrap);
-    sWrap.querySelectorAll(".sc-dot").forEach((dot) => {{
-      dot.onclick = () => {{
-        const run = STATE.runs.find((x) => x.pos === Number(dot.dataset.pos));
-        if (run) openRunDrawer(run);
-      }};
-    }});
-  }}
-
-  function renderProvenance() {{
-    const vList = document.getElementById("verify-list");
-    vList.innerHTML = STATE.verification.lines.slice(1).map((line) => {{
+    document.getElementById("verify-list").innerHTML = STATE.verification.lines.slice(1).map((line) => {{
       const ok = line.includes("[OK]");
-      return `<div class="check-item"><div class="check-top"><span>${{esc(line.replace(/^\\s*\\[(OK|FAIL)\\]\\s*/, ""))}}</span>${{pill(ok ? "OK" : "FAIL", ok ? "green" : "red")}}</div></div>`;
+      return pill(line.replace(/^\\s*\\[(OK|FAIL)\\]\\s*/, ""), ok ? "green" : "red");
     }}).join("");
 
-    const exp = STATE.experiment;
-    const rep = STATE.report;
+    const exp = STATE.experiment, rep = STATE.report;
     const hashes = [
-      ["Experiment ID", exp.experiment_id],
-      ["Manifest SHA-256", exp.manifest_sha256],
-      ["Benchmark Hash", exp.benchmark_hash],
-      ["Skill SHA-256", exp.skill_sha256 || "none"],
-      ["Rule SHA-256", rep ? rep.rule_sha256 : "n/a"],
-      ["Analysis V2 SHA-256", rep ? rep.analysis_code_sha256 : "n/a"],
-      ["Runtime SHA-256", rep ? rep.runtime_code_sha256 : "n/a"]
+      ["Experiment", exp.experiment_id], ["Manifest", exp.manifest_sha256], ["Benchmark", exp.benchmark_hash],
+      ["Skill", exp.skill_sha256 || "none"], ["Rule", rep ? rep.rule_sha256 : "n/a"], ["Analysis V2", rep ? rep.analysis_code_sha256 : "n/a"]
     ];
     document.getElementById("hash-table").innerHTML = `<table><tbody>` +
-      hashes.map(([k, v]) => `<tr class="clickable hash-row" data-val="${{esc(v)}}"><th style="width:210px;">${{k}}</th><td><code>${{esc(v)}}</code></td></tr>`).join("") +
-      `</tbody></table>`;
-    document.querySelectorAll(".hash-row").forEach((tr) => {{
-      tr.onclick = async () => {{
-        try {{
-          await navigator.clipboard.writeText(tr.dataset.val);
-          showToast("Copied hash");
-        }} catch (_) {{}}
-      }};
-    }});
+      hashes.map(([k, v]) => `<tr class="clickable hash-row" data-val="${{esc(v)}}"><th style="width:140px;">${{k}}</th><td><code>${{esc(v)}}</code></td></tr>`).join("") + `</tbody></table>`;
+    document.querySelectorAll(".hash-row").forEach((tr) => tr.onclick = async () => {{ try {{ await navigator.clipboard.writeText(tr.dataset.val); showToast("Copied"); }} catch (_) {{}} }});
 
     const freezes = STATE.freezes || [];
-    document.getElementById("freeze-count-sub").textContent = `${{freezes.length}} freeze(s)`;
     document.getElementById("freeze-table").innerHTML = freezes.length
-      ? `<table><thead><tr><th>Freeze ID</th><th>Timestamp</th><th>Rule SHA</th><th>Analysis SHA</th><th>Runtime SHA</th></tr></thead><tbody>` +
-        freezes.map((f) => `<tr><td><code>${{esc(f.freeze_id.slice(0, 12))}}</code></td><td>${{esc(f.timestamp)}}</td><td><code>${{esc((f.rule_sha256 || "none").slice(0, 12))}}</code></td><td><code>${{esc((f.analysis_code_sha256 || "none").slice(0, 12))}}</code></td><td><code>${{esc((f.runtime_code_sha256 || "none").slice(0, 12))}}</code></td></tr>`).join("") +
-        `</tbody></table>`
-      : `<p style="color:var(--soft);font-size:0.85rem;">No freeze records attached to this experiment (pilot phase).</p>`;
-  }}
-
-  function renderCompareCards(data, a, b) {{
-    document.getElementById("compare-output").innerHTML = `
-      <div class="grid">
-        <div class="card"><div class="card-label">Effect (${{esc(b)}} - ${{esc(a)}})</div><div class="card-value">${{fmt(data.estimate_pp, " pp")}}</div><div class="card-sub">${{data.ci_lo_pp !== undefined ? `95% CI ${{fmt(data.ci_lo_pp)}} to ${{fmt(data.ci_hi_pp)}} pp &bull; p=${{fmt(data.permutation_test.two_sided_p)}}` : `Task W/T/L: ${{data.wtl}}`}}</div></div>
-        <div class="card"><div class="card-label">Subtest Delta</div><div class="card-value">${{fmt(data.subtest_estimate_pp, " pp")}}</div><div class="card-sub">${{data.subtest_ci_lo_pp !== undefined ? `95% CI ${{fmt(data.subtest_ci_lo_pp)}} to ${{fmt(data.subtest_ci_hi_pp)}} pp` : "Mean paired subtest shift"}}</div></div>
-        <div class="card"><div class="card-label">Token / Wall Delta</div><div class="card-value">${{fmt(data.relative_token_change_pct, "%")}}</div><div class="card-sub">Wall Δ ${{fmt(data.relative_wall_change_pct, "%")}} &bull; Shared ${{data.shared_tasks}} tasks</div></div>
-      </div>`;
+      ? `<table><thead><tr><th>Freeze</th><th>Timestamp</th><th>Rule SHA</th></tr></thead><tbody>` + freezes.map((f) => `<tr><td><code>${{esc(f.freeze_id.slice(0, 12))}}</code></td><td>${{esc(f.timestamp)}}</td><td><code>${{esc((f.rule_sha256 || "none").slice(0, 12))}}</code></td></tr>`).join("") + `</tbody></table>`
+      : `<p class="subtle">No freezes (pilot).</p>`;
   }}
 
   function offlineCompare(a, b) {{
@@ -1400,44 +1084,28 @@ def render_ui_shell(payload: dict[str, object]) -> str:
     for (const r of STATE.runs) {{
       if (r.condition !== a && r.condition !== b) continue;
       if (!byTask[r.task_id]) byTask[r.task_id] = {{ a: [], b: [] }};
-      if (r.condition === a) byTask[r.task_id].a.push(r);
-      else byTask[r.task_id].b.push(r);
+      byTask[r.task_id][r.condition === a ? "a" : "b"].push(r);
     }}
-    const deltas = [], subDeltas = [], tokA = [], tokB = [], wallA = [], wallB = [];
-    let wins = 0, ties = 0, losses = 0;
-    for (const pair of Object.values(byTask)) {{
-      if (!pair.a.length || !pair.b.length) continue;
-      const ra = pair.a.filter((r) => r.status === "passed").length / pair.a.length;
-      const rb = pair.b.filter((r) => r.status === "passed").length / pair.b.length;
-      const d = rb - ra;
+    const deltas = [], tokA = [], tokB = [];
+    let w = 0, t = 0, l = 0;
+    for (const p of Object.values(byTask)) {{
+      if (!p.a.length || !p.b.length) continue;
+      const d = (p.b.filter((r) => r.status === "passed").length / p.b.length - p.a.filter((r) => r.status === "passed").length / p.a.length);
       deltas.push(d * 100);
-      if (d > 1e-9) wins += 1; else if (d < -1e-9) losses += 1; else ties += 1;
-      const sA = pair.a.filter((r) => r.subtests_total > 0).map((r) => r.subtests_passed / r.subtests_total);
-      const sB = pair.b.filter((r) => r.subtests_total > 0).map((r) => r.subtests_passed / r.subtests_total);
-      if (sA.length && sB.length) {{
-        const meanA = sA.reduce((x, y) => x + y, 0) / sA.length;
-        const meanB = sB.reduce((x, y) => x + y, 0) / sB.length;
-        subDeltas.push((meanB - meanA) * 100);
-      }}
-      pair.a.forEach((r) => {{ if (r.tokens !== null) tokA.push(r.tokens); if (r.wall_seconds !== null) wallA.push(r.wall_seconds); }});
-      pair.b.forEach((r) => {{ if (r.tokens !== null) tokB.push(r.tokens); if (r.wall_seconds !== null) wallB.push(r.wall_seconds); }});
+      if (d > 1e-9) w += 1; else if (d < -1e-9) l += 1; else t += 1;
+      p.a.forEach((r) => {{ if (r.tokens !== null) tokA.push(r.tokens); }});
+      p.b.forEach((r) => {{ if (r.tokens !== null) tokB.push(r.tokens); }});
     }}
     const mean = (arr) => arr.length ? arr.reduce((x, y) => x + y, 0) / arr.length : null;
-    const medTA = medianOf(tokA), medTB = medianOf(tokB);
-    const medWA = medianOf(wallA), medWB = medianOf(wallB);
-    renderCompareCards({{
-      estimate_pp: mean(deltas),
-      subtest_estimate_pp: mean(subDeltas),
-      relative_token_change_pct: (medTA && medTB !== null) ? ((medTB - medTA) / medTA * 100) : null,
-      relative_wall_change_pct: (medWA && medWB !== null) ? ((medWB - medWA) / medWA * 100) : null,
-      shared_tasks: deltas.length,
-      wtl: `${{wins}}/${{ties}}/${{losses}}`
-    }}, a, b);
+    const medA = medianOf(tokA), medB = medianOf(tokB);
+    const relTok = (medA && medB !== null) ? ((medB - medA) / medA * 100) : null;
+    document.getElementById("compare-output").innerHTML = `<div class="kpi-row">` +
+      `<div class="card"><div class="card-label">Effect (${{esc(b)}} - ${{esc(a)}})</div><div class="card-value">${{fmt(mean(deltas), " pp")}}</div><div class="card-sub">W/T/L ${{w}}/${{t}}/${{l}} (${{deltas.length}} tasks)</div></div>` +
+      `<div class="card"><div class="card-label">Token Delta</div><div class="card-value">${{fmt(relTok, "%")}}</div><div class="card-sub">Median change</div></div></div>`;
   }}
 
   function approxNormalCdf(z) {{
-    const t = 1 / (1 + 0.2316419 * Math.abs(z));
-    const d = 0.3989423 * Math.exp(-z * z / 2);
+    const t = 1 / (1 + 0.2316419 * Math.abs(z)), d = 0.3989423 * Math.exp(-z * z / 2);
     const p = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274))));
     return z > 0 ? 1 - p : p;
   }}
@@ -1449,103 +1117,59 @@ def render_ui_shell(payload: dict[str, object]) -> str:
       const z = (effectPp - minPp - 1.96 * se) / Math.max(0.01, se);
       return {{ n, p: Math.max(0, Math.min(100, approxNormalCdf(z) * 100)) }};
     }});
-    const w = 520, h = 155, padL = 42, padR = 16, padT = 14, padB = 26;
+    const w = 480, h = 140, padL = 38, padR = 14, padT = 12, padB = 22;
     const iw = w - padL - padR, ih = h - padT - padB;
-    const toX = (n) => padL + ((n - 5) / 45) * iw;
-    const toY = (p) => padT + ih - (p / 100) * ih;
+    const toX = (n) => padL + ((n - 5) / 45) * iw, toY = (p) => padT + ih - (p / 100) * ih;
     const pathD = pts.map((pt, i) => `${{i === 0 ? "M" : "L"}} ${{toX(pt.n).toFixed(1)}} ${{toY(pt.p).toFixed(1)}}`).join(" ");
     const y80 = toY(80).toFixed(1);
     document.getElementById("power-curve-wrap").innerHTML =
       `<svg viewBox="0 0 ${{w}} ${{h}}" width="100%" style="max-width:${{w}}px;font-family:var(--mono);font-size:10px;">` +
       `<line x1="${{padL}}" y1="${{y80}}" x2="${{w - padR}}" y2="${{y80}}" stroke="#f59e0b" stroke-dasharray="4 3"/>` +
-      `<text x="${{padL + 4}}" y="${{Number(y80) - 4}}" fill="#f59e0b">80% target</text>` +
-      `<line x1="${{padL}}" y1="${{padT + ih}}" x2="${{w - padR}}" y2="${{padT + ih}}" stroke="#64748b" opacity="0.5"/>` +
-      `<path d="${{pathD}}" fill="none" stroke="var(--accent)" stroke-width="2.5"/>` +
-      pts.map((pt) => `<circle cx="${{toX(pt.n).toFixed(1)}}" cy="${{toY(pt.p).toFixed(1)}}" r="3.5" fill="var(--accent)"/><text x="${{(toX(pt.n) - 8).toFixed(1)}}" y="${{h - 6}}" fill="#64748b">${{pt.n}}t</text>`).join("") +
-      `</svg>`;
-  }}
-
-  function renderCompareAndPowerInitial() {{
-    const a = document.getElementById("cmp-a").value;
-    const b = document.getElementById("cmp-b").value;
-    if (a && b) offlineCompare(a, b);
-    renderPowerCurve(Number(document.getElementById("pwr-effect").value), Number(document.getElementById("pwr-min").value), Number(document.getElementById("pwr-trials").value));
+      `<text x="${{padL + 4}}" y="${{Number(y80) - 4}}" fill="#f59e0b">80% power</text>` +
+      `<line x1="${{padL}}" y1="${{padT + ih}}" x2="${{w - padR}}" y2="${{padT + ih}}" stroke="#6b7280" opacity="0.4"/>` +
+      `<path d="${{pathD}}" fill="none" stroke="var(--accent)" stroke-width="2"/>` +
+      pts.map((pt) => `<circle cx="${{toX(pt.n).toFixed(1)}}" cy="${{toY(pt.p).toFixed(1)}}" r="3" fill="var(--accent)"/><text x="${{(toX(pt.n) - 8).toFixed(1)}}" y="${{h - 5}}" fill="#6b7280">${{pt.n}}t</text>`).join("") + `</svg>`;
   }}
 
   async function refreshExperiment(expId, baseCond, treatCond) {{
-    const qs = new URLSearchParams({{ id: expId, baseline: baseCond, treatment: treatCond }});
-    const res = await fetch("/api/experiment?" + qs.toString());
+    const res = await fetch("/api/experiment?" + new URLSearchParams({{ id: expId, baseline: baseCond, treatment: treatCond }}).toString());
     if (!res.ok) return;
     STATE = await res.json();
     renderAll();
   }}
   document.getElementById("exp-select").onchange = (e) => refreshExperiment(e.target.value, "baseline", "skill");
   const onCondChange = () => {{
-    const b = document.getElementById("base-cond").value;
-    const t = document.getElementById("treat-cond").value;
-    if (STATE.mode === "live") {{
-      refreshExperiment(STATE.experiment.experiment_id, b, t);
-    }} else {{
-      document.getElementById("hdr-view").textContent = `${{b}} vs ${{t}}`;
-      offlineCompare(b, t);
-    }}
+    const b = document.getElementById("base-cond").value, t = document.getElementById("treat-cond").value;
+    if (STATE.mode === "live") refreshExperiment(STATE.experiment.experiment_id, b, t);
+    else offlineCompare(b, t);
   }};
   document.getElementById("base-cond").onchange = onCondChange;
   document.getElementById("treat-cond").onchange = onCondChange;
 
   document.getElementById("cmp-run-btn").onclick = async () => {{
-    const a = document.getElementById("cmp-a").value;
-    const b = document.getElementById("cmp-b").value;
-    if (STATE.mode !== "live") {{
-      offlineCompare(a, b);
-      return;
-    }}
-    const qs = new URLSearchParams({{ exp: STATE.experiment.experiment_id, a, b }});
-    const res = await fetch("/api/compare?" + qs.toString());
+    const a = document.getElementById("cmp-a").value, b = document.getElementById("cmp-b").value;
+    if (STATE.mode !== "live") {{ offlineCompare(a, b); return; }}
+    const res = await fetch("/api/compare?" + new URLSearchParams({{ exp: STATE.experiment.experiment_id, a, b }}).toString());
     const data = await res.json();
-    if (!res.ok) {{
-      document.getElementById("compare-output").innerHTML = pill(data.error || "Comparison error", "red");
-      return;
-    }}
-    renderCompareCards(data, a, b);
+    if (!res.ok) {{ document.getElementById("compare-output").innerHTML = pill(data.error || "Error", "red"); return; }}
+    document.getElementById("compare-output").innerHTML = `<div class="kpi-row">` +
+      `<div class="card"><div class="card-label">Effect (${{esc(b)}} - ${{esc(a)}})</div><div class="card-value">${{fmt(data.estimate_pp, " pp")}}</div><div class="card-sub">95% CI ${{fmt(data.ci_lo_pp)}} to ${{fmt(data.ci_hi_pp)}} pp</div></div>` +
+      `<div class="card"><div class="card-label">Token Delta</div><div class="card-value">${{fmt(data.relative_token_change_pct, "%")}}</div><div class="card-sub">Shared ${{data.shared_tasks}} tasks</div></div></div>`;
   }};
 
   document.getElementById("pwr-run-btn").onclick = async () => {{
-    const eff = Number(document.getElementById("pwr-effect").value);
-    const minEff = Number(document.getElementById("pwr-min").value);
-    const tr = Number(document.getElementById("pwr-trials").value);
+    const eff = Number(document.getElementById("pwr-effect").value), minEff = Number(document.getElementById("pwr-min").value), tr = Number(document.getElementById("pwr-trials").value), nt = Number(document.getElementById("pwr-tasks").value);
     renderPowerCurve(eff, minEff, tr);
     if (STATE.mode !== "live") {{
-      const nTasks = Number(document.getElementById("pwr-tasks").value);
-      const se = Math.sqrt((2 * 0.25) / (Math.max(1, nTasks) * Math.max(1, tr))) * 100;
-      const z = (eff - minEff - 1.96 * se) / Math.max(0.01, se);
-      const pwr = Math.max(0, Math.min(100, approxNormalCdf(z) * 100));
-      document.getElementById("power-output").innerHTML = `
-        <div class="grid">
-          <div class="card"><div class="card-label">Analytical Power Preview</div><div class="card-value">${{pwr.toFixed(1)}}%</div><div class="card-sub">At ${{nTasks}} tasks &times; ${{tr}} trials/cond</div></div>
-          <div class="card"><div class="card-label">Projected Runs</div><div class="card-value">${{nTasks * tr * 2}} runs</div><div class="card-sub">Use <code>forge ui</code> for exact task-clustered Monte Carlo CIs</div></div>
-        </div>`;
+      const se = Math.sqrt((2 * 0.25) / (Math.max(1, nt) * Math.max(1, tr))) * 100;
+      const pwr = Math.max(0, Math.min(100, approxNormalCdf((eff - minEff - 1.96 * se) / Math.max(0.01, se)) * 100));
+      document.getElementById("power-output").innerHTML = `<p class="subtle">Analytical preview: <strong>${{pwr.toFixed(1)}}% power</strong> across ${{nt * tr * 2}} runs.</p>`;
       return;
     }}
-    const qs = new URLSearchParams({{
-      exp: STATE.experiment.experiment_id,
-      tasks: document.getElementById("pwr-tasks").value,
-      trials: tr,
-      effect_pp: eff,
-      min_effect_pp: minEff
-    }});
-    const res = await fetch("/api/power?" + qs.toString());
+    const res = await fetch("/api/power?" + new URLSearchParams({{ exp: STATE.experiment.experiment_id, tasks: nt, trials: tr, effect_pp: eff, min_effect_pp: minEff }}).toString());
     const d = await res.json();
-    if (!res.ok) {{
-      document.getElementById("power-output").innerHTML = pill(d.error || "Power error", "red");
-      return;
-    }}
-    document.getElementById("power-output").innerHTML = `
-      <div class="grid">
-        <div class="card"><div class="card-label">Power (PROMOTE)</div><div class="card-value">${{fmt(d.power_promote_pct, "%")}}</div><div class="card-sub">REJECT ${{fmt(d.reject_rate_pct, "%")}} &bull; INCONCLUSIVE ${{fmt(d.inconclusive_rate_pct, "%")}}</div></div>
-        <div class="card"><div class="card-label">Ceiling Risk &amp; CI</div><div class="card-value">${{fmt(d.ceiling_saturation_rate_pct, "%")}}</div><div class="card-sub">Median CI ±${{fmt(d.median_ci_half_width_pp, " pp")}}</div></div>
-        <div class="card"><div class="card-label">Projected Spend</div><div class="card-value">${{d.total_runs}} runs</div><div class="card-sub">${{d.projected_total_tokens !== null ? d.projected_total_tokens.toLocaleString() + " tokens" : "tokens n/a"}}</div></div>
-      </div>`;
+    if (!res.ok) {{ document.getElementById("power-output").innerHTML = pill(d.error || "Error", "red"); return; }}
+    document.getElementById("power-output").innerHTML = `<p class="subtle">Simulated Monte Carlo PROMOTE power: <strong>${{fmt(d.power_promote_pct, "%")}}</strong> (${{d.total_runs}} runs).</p>`;
   }};
 
   renderAll();

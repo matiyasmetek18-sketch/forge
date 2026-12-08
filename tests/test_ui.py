@@ -94,11 +94,9 @@ def test_html_dashboard_renders_all_nav_views_and_handles_v8_readonly(tmp_path: 
     html_text = out.read_text(encoding="utf-8")
     for label in (
         "1. Overview",
-        "2. Tasks &amp; Forest Plot",
-        "3. Runs Explorer",
-        "4. Trajectories &amp; Failures",
-        "5. Compare &amp; Power",
-        "6. Provenance &amp; Audit",
+        "2. Tasks",
+        "3. Runs",
+        "4. Lab &amp; Audit",
         "run-drawer-backdrop",
         "arm-bars",
         "wtl-panel",
